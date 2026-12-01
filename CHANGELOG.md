@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.5 - 2026-11-24
+
+- Resolved Moodle Code Checker violations in mail placeholder comments, MCP classes and report installation utilities.
+- Clarified the existing handling of missing report dependencies and restored the final newline in the reports utility.
+- Updated release metadata.
+
+**Comparison:** [3.0.4...3.0.5](https://github.com/EduardoKrausME/moodle-local_helpdesk/compare/3.0.4...3.0.5)
+
 ## 3.0.4 - 2026-11-21
 
 - Added helpdesk navigation integration through Moodle hooks and a navigation class.
