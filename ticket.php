@@ -160,6 +160,8 @@ $templatecontext = [
     "user_fullname" => fullname($ticket->get_user()),
     "user_picture" => (new user_picture($ticket->get_user()))->get_url($PAGE),
 
+    "profile_fields" => $hasuserdetails
+        ? array_values((new \local_helpdesk\local\profile_fields())->for_ticket($ticket)) : [],
     "has_userdetails" => $hasuserdetails,
     "detail" => $hasuserdetails ? [
         "list_courses" => profile::list_courses($ticket->get_user()->id),

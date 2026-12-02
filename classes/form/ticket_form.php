@@ -43,7 +43,7 @@ class ticket_form extends \moodleform {
      * @return void
      */
     protected function definition() {
-        global $CFG, $PAGE, $OUTPUT;
+        global $CFG, $PAGE, $OUTPUT, $USER;
 
         $mform = $this->_form;
 
@@ -76,6 +76,18 @@ class ticket_form extends \moodleform {
             $mform->addElement("hidden", "find_user");
             $mform->setType("find_user", PARAM_INT);
             $mform->addElement("static", "", get_string("finduser", "local_helpdesk"), $html);
+        }
+
+        // Profile values belong to the user account, not to the ticket.
+        if (empty($this->_customdata["ticket"]) && empty($this->_customdata["has_ticketmanage"])) {
+            $profilefields = new \local_helpdesk\local\profile_fields();
+            if ($profilefields->headings()) {
+                $html = $OUTPUT->render_from_template("local_helpdesk/profile-fields-form", [
+                    "fields" => array_values($profilefields->for_user((int)$USER->id)),
+                    "editurl" => (new \moodle_url("/user/edit.php", ["id" => $USER->id]))->out(false),
+                ]);
+                $mform->addElement("static", "profilefields", get_string("profilefields", "local_helpdesk"), $html);
+            }
         }
 
         $categories = category::get_all();

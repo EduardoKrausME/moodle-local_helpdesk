@@ -114,6 +114,12 @@
                     {{/has_userdetails}}
                 </ul>
                 <div id="tabs-1" class="about-list pt-3">
+                    {{#profile_fields}}
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <strong>{{label}}:</strong>
+                            <span class="text-secondary text-break">{{value}}</span>
+                        </div>
+                    {{/profile_fields}}
                     <div class="d-flex justify-content-between align-items-center">
                         <strong>{{#str}}ticketid, local_helpdesk{{/str}}:</strong>
                         <span class="text-secondary">#{{{idkey}}}</span>

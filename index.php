@@ -123,7 +123,12 @@ if ($finduser) {
     }
 }
 
+$profilefields = new \local_helpdesk\local\profile_fields();
+$profilefilter = $hasticketmanage ? optional_param_array("profile_filter", [], PARAM_ALPHANUM) : [];
+
 $templatecontext = [
+    "profile_headings" => $hasticketmanage ? array_values($profilefields->headings()) : [],
+    "profile_filters" => [],
     "status_options" => ticket::get_status_options($findstatus, true),
     "priority_options" => ticket::get_priority_options($findpriority),
     "category_options" => $categoryoptions,
@@ -220,8 +225,20 @@ if ($action == "add") {
         $tickets = ticket::get_all(null, $params, $order);
     }
 
+    $profilevalues = [];
+    if ($hasticketmanage && $profilefields->headings()) {
+        foreach ($tickets as $ticket) {
+            $profilevalues[$ticket->get_id()] = $profilefields->for_ticket($ticket);
+        }
+        $templatecontext["profile_filters"] = $profilefields->filters($profilevalues, $profilefilter);
+    }
+
     /** @var ticket $ticket */
     foreach ($tickets as $ticket) {
+        $values = $profilevalues[$ticket->get_id()] ?? [];
+        if (!$profilefields->matches($values, $profilefilter)) {
+            continue;
+        }
 
         $user = $DB->get_record("user", ["id" => $ticket->get_userid()]);
         $course = $DB->get_record("course", ["id" => $ticket->get_courseid()], "id, fullname");
@@ -229,6 +246,7 @@ if ($action == "add") {
         $templatecontext["tickets"][] = [
             "user_picture" => (new user_picture($user))->get_url($PAGE),
             "user_fullname" => fullname($user),
+            "profile_columns" => $hasticketmanage ? $profilefields->columns($values) : [],
             "course_fullname" => $course ? $course->fullname : "",
             "id" => $ticket->get_id(),
             "idkey" => $ticket->get_idkey(),

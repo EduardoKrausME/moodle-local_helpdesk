@@ -122,6 +122,17 @@
                 {{/has_manage}}
             </div>
         {{/has_user_filter}}
+        {{#profile_filters}}
+            <div class="area-find">
+                <label for="profile_filter_{{id}}">{{label}}</label>
+                <select name="profile_filter[{{id}}]" id="profile_filter_{{id}}">
+                    <option value="">{{#str}}all{{/str}}</option>
+                    {{#options}}
+                        <option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                    {{/options}}
+                </select>
+            </div>
+        {{/profile_filters}}
         <input type="submit" value="{{#str}}search{{/str}}">
     </div>
 </form>
@@ -131,6 +142,7 @@
         <tr>
             <th>&nbsp;</th>
             <th>{{#str}}fullname{{/str}}</th>
+            {{#profile_headings}}<th scope="col">{{label}}</th>{{/profile_headings}}
             <th>{{#str}}course{{/str}}</th>
             <th>{{#str}}ticketsubject, local_helpdesk{{/str}}</th>
             <th>{{#str}}ticketstatus, local_helpdesk{{/str}}</th>
@@ -147,6 +159,7 @@
             <tr onclick="location.href='ticket.php?id={{idkey}}'">
                 <td><img src="{{{user_picture}}}" alt="{{{user_fullname}}}" class="user_picture"></td>
                 <td>{{user_fullname}}</td>
+                {{#profile_columns}}<td>{{value}}</td>{{/profile_columns}}
                 <td>{{course_fullname}}</td>
                 <td>{{subject}}</td>
                 <td>

@@ -38,4 +38,14 @@ if ($hassiteconfig) {
     $description = get_string("setting_menu_description", "local_helpdesk");
     $setting = new admin_setting_configselect($name, $title, $description, "course", $options);
     $settings->add($setting);
+
+    if ($ADMIN->fulltree) {
+        $settings->add(new admin_setting_configmultiselect(
+            "local_helpdesk/profilefields",
+            get_string("profilefields", "local_helpdesk"),
+            get_string("profilefields_desc", "local_helpdesk"),
+            [],
+            \local_helpdesk\local\profile_fields::choices()
+        ));
+    }
 }

@@ -1,0 +1,96 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Tests for native Moodle profile fields in Helpdesk.
+ *
+ * @package   local_helpdesk
+ * @copyright 2026 Eduardo Kraus {@link https://eduardokraus.com}
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_helpdesk;
+
+use advanced_testcase;
+use local_helpdesk\local\profile_fields;
+use local_helpdesk\model\ticket;
+
+/**
+ * Profile field visibility and filtering tests.
+ *
+ * @covers \local_helpdesk\local\profile_fields
+ */
+final class profile_fields_test extends advanced_testcase {
+    /**
+     * Configured profile fields are read live and menu fields can be filtered.
+     */
+    public function test_configured_fields_and_filters(): void {
+        global $CFG;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        require_once($CFG->dirroot . "/user/profile/lib.php");
+        $generator = $this->getDataGenerator();
+        $field = $generator->create_custom_profile_field([
+            "datatype" => "menu", "shortname" => "department", "name" => "Department", "param1" => "IT\nSales",
+        ]);
+        $other = $generator->create_custom_profile_field([
+            "datatype" => "text", "shortname" => "other", "name" => "Other",
+        ]);
+        $user = $generator->create_user(["profile_field_department" => "IT", "profile_field_other" => "Secret"]);
+        set_config("profilefields", (string)$field->id, "local_helpdesk");
+        $service = new profile_fields();
+        $values = $service->for_ticket(new ticket(["userid" => $user->id, "courseid" => 0]));
+        $this->assertSame("IT", $values[$field->id]["value"]);
+        $this->assertArrayNotHasKey($other->id, $values);
+        $key = $values[$field->id]["filterkey"];
+        $this->assertTrue($service->matches($values, [$field->id => $key]));
+        $this->assertFalse($service->matches([], [$field->id => $key]));
+        $this->assertTrue($service->filters([$values], [$field->id => $key])[0]["options"][0]["selected"]);
+        $this->assertSame([["value" => "IT"]], $service->columns($values));
+
+        profile_save_data((object)["id" => $user->id, "profile_field_department" => "Sales"]);
+        $this->assertSame("Sales", (new profile_fields())->for_user($user->id)[$field->id]["value"]);
+    }
+
+    /**
+     * Ticket viewers cannot bypass native profile visibility.
+     */
+    public function test_private_field_is_not_exposed_to_support_agent(): void {
+        global $CFG;
+
+        $this->resetAfterTest();
+        require_once($CFG->dirroot . "/user/profile/lib.php");
+        $generator = $this->getDataGenerator();
+        $field = $generator->create_custom_profile_field([
+            "datatype" => "text", "shortname" => "privatefield", "name" => "Private",
+            "visible" => PROFILE_VISIBLE_PRIVATE,
+        ]);
+        $owner = $generator->create_user(["profile_field_privatefield" => "Confidential"]);
+        $agent = $generator->create_user();
+        $context = \context_system::instance();
+        $role = $generator->create_role();
+        assign_capability("local/helpdesk:ticketmanage", CAP_ALLOW, $role, $context->id);
+        role_assign($role, $agent->id, $context->id);
+        set_config("profilefields", (string)$field->id, "local_helpdesk");
+        $this->setUser($agent);
+        $service = new profile_fields();
+        $this->assertSame([], $service->for_ticket(new ticket(["userid" => $owner->id, "courseid" => 0])));
+        $this->assertSame([], $service->filters([], []));
+        $this->setUser($owner);
+        $this->assertSame("Confidential", (new profile_fields())->for_user($owner->id)[$field->id]["value"]);
+    }
+}
