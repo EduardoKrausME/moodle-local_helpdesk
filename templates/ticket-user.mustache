@@ -109,7 +109,11 @@
         <div class="card-header"><h3>{{#str}}attachment, local_helpdesk{{/str}}</h3></div>
         <div class="card-body">
             <p class="small">{{attachmentcount}}</p>
-            {{#allfiles}}<a class="ticket-attachments p-2 mb-2 text-break" href="{{{fullurl}}}">{{filename}} ({{mimetype}})</a>{{/allfiles}}
+            {{#allfiles}}
+                <a class="ticket-attachments p-2 mb-2 text-break" href="{{{fullurl}}}">
+                    {{#internal}}{{#str}}internalnote, local_helpdesk{{/str}}: {{/internal}}{{filename}} ({{mimetype}})
+                </a>
+            {{/allfiles}}
             {{^allfiles}}<p>{{#str}}detailnoattachments, local_helpdesk{{/str}}</p>{{/allfiles}}
             {{#hasolderfiles}}<a class="btn btn-secondary btn-sm" href="{{{olderfilesurl}}}">{{#str}}detailolderfiles, local_helpdesk{{/str}}</a>{{/hasolderfiles}}
             {{#hasnewerfiles}}<a class="btn btn-secondary btn-sm" href="{{{newerfilesurl}}}">{{#str}}detailnewerfiles, local_helpdesk{{/str}}</a>{{/hasnewerfiles}}

@@ -86,6 +86,7 @@ final class mcp_provider_test extends \advanced_testcase {
      * Verify that ticket ownership is enforced.
      *
      * @covers \local_helpdesk\mcp\read_tool
+     * @covers \local_helpdesk\local\internal_notes
      * @return void Result.
      */
     public function test_ticket_reads_do_not_expose_other_users_tickets(): void {
@@ -104,10 +105,14 @@ final class mcp_provider_test extends \advanced_testcase {
             'updatedat' => time(), 'answeredat' => 0, 'resolvedat' => 0,
             'closedat' => 0, 'remindedat' => 0,
         ]);
-        $read = new read_tool('get_ticket');
-        $identity = new authenticated_identity((int)$owner->id, 'manual', ['read']);
+        $this->setAdminUser();
+        \local_helpdesk\local\internal_notes::add((int)$ticketid, "MCP must not expose this");
+        $read = new read_tool("get_ticket");
+        $identity = new authenticated_identity((int)$owner->id, "manual", ["read"]);
         $result = $read->execute(['ticketid' => $ticketid], $identity);
-        $this->assertSame('Private ticket', $result['subject']);
+        $this->assertSame("Private ticket", $result["subject"]);
+        $this->assertSame(0, $result["response_total"]);
+        $this->assertEmpty($result["responses"]);
         $outsider = new authenticated_identity((int)$other->id, 'manual', ['read']);
         $list = (new read_tool('list_tickets'))->execute([], $outsider);
         $this->assertSame(0, $list['total']);

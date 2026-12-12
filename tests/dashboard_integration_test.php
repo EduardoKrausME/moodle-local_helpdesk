@@ -96,6 +96,8 @@ final class dashboard_integration_test extends advanced_testcase {
             "local/helpdesk:ticketassist",
             "local/helpdesk:agentmanage",
             "local/helpdesk:reportall",
+            "local/helpdesk:viewinternalnotes",
+            "local/helpdesk:addinternalnotes",
         ], array_keys($definitions));
     }
 }

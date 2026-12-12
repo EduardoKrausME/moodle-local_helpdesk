@@ -68,6 +68,21 @@
                         </div>
                     </article>
                 {{/has_message}}
+                {{#has_internal}}
+                    <article class="card helpdesk-internal-note">
+                        <div class="card-header">
+                            <strong>{{#str}}internalnote, local_helpdesk{{/str}} · {{user_fullname}}</strong>
+                            <div class="small">{{createdat}}</div>
+                            <div class="small">{{#str}}internalnotevisibility, local_helpdesk{{/str}}</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="helpdesk-message-content">{{{message}}}</div>
+                            {{#responsefiles}}
+                                <a class="ticket-attachments p-2 mt-2 text-break" href="{{{fullurl}}}">{{filename}}</a>
+                            {{/responsefiles}}
+                        </div>
+                    </article>
+                {{/has_internal}}
                 {{#has_status}}
                     <div class="helpdesk-event border-left pl-3 py-2 mb-3">
                         <div class="small"><strong>{{user_fullname}}</strong> · {{createdat}}</div>
@@ -89,6 +104,15 @@
                     <div class="card-body">{{{responseform}}}</div>
                 </section>
             {{/responseform}}
+            {{#noteform}}
+                <details class="card helpdesk-internal-note mb-3" {{#noteopen}}open{{/noteopen}}>
+                    <summary class="card-header">{{#str}}internalnoteadd, local_helpdesk{{/str}}</summary>
+                    <div class="card-body">
+                        <p>{{#str}}internalnotevisibility, local_helpdesk{{/str}}</p>
+                        {{{noteform}}}
+                    </div>
+                </details>
+            {{/noteform}}
             {{#canmarkclosed}}
                 <form method="post" action="{{{ticketurl}}}" class="d-flex flex-wrap align-items-center mb-3">
                     <input type="hidden" name="id" value="{{idkey}}">

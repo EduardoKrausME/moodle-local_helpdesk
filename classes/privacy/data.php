@@ -143,7 +143,9 @@ final class data {
         $tickets->close();
         $responses = $DB->get_recordset("local_helpdesk_response", ["userid" => $userid]);
         foreach ($responses as $record) {
-            $path = array_merge($root, [get_string("privacyresponses", "local_helpdesk"), (string)$record->id]);
+            // Authored notes belong to the approved author, never to the ticket owner by association.
+            $key = $record->type === \local_helpdesk\model\response::TYPE_INTERNAL ? "internalnotes" : "privacyresponses";
+            $path = array_merge($root, [get_string($key, "local_helpdesk"), (string)$record->id]);
             $writer->export_data($path, $record);
             self::export_files($context, $path, "response", (int)$record->id);
         }

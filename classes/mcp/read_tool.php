@@ -274,10 +274,13 @@ final class read_tool implements tool_interface {
         self::assert_ticket_access((int)$item->get_userid(), $identity, (int)$item->get_courseid(), (int)$item->get_categoryid());
         $responseoffset = max(0, (int)($arguments['response_offset'] ?? 0));
         $responselimit = min(100, max(1, (int)($arguments['response_limit'] ?? 100)));
-        $responsetotal = $DB->count_records('local_helpdesk_response', ['ticketid' => $item->get_id()]);
+        [$types, $params] = \local_helpdesk\local\response_visibility::condition("type", "mcptype");
+        $params["ticketid"] = $item->get_id();
+        $where = "ticketid = :ticketid AND {$types}";
+        $responsetotal = $DB->count_records_select("local_helpdesk_response", $where, $params);
         $responses = [];
-        $records = $DB->get_records('local_helpdesk_response', ['ticketid' => $item->get_id()],
-            'createdat ASC, id ASC', 'id, userid, type, message, createdat', $responseoffset, $responselimit);
+        $records = $DB->get_records_select("local_helpdesk_response", $where, $params,
+            "createdat ASC, id ASC", "id, userid, type, message, createdat", $responseoffset, $responselimit);
         foreach ($records as $record) {
             $responses[] = (array)$record;
         }

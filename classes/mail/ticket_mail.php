@@ -123,7 +123,8 @@ class ticket_mail {
     public function send_response(ticket $ticket, response $response) {
         ticket_lock::run((int)$ticket->get_id(), function(ticket $fresh) use ($response) {
             $reply = \local_helpdesk\model\response::get_by_id($response->get_id());
-            if ($reply && (int)$reply->get_ticketid() === (int)$fresh->get_id()) {
+            if ($reply && (int)$reply->get_ticketid() === (int)$fresh->get_id()
+                    && \local_helpdesk\local\response_visibility::is_public($reply)) {
                 $this->deliver_response($fresh, $reply);
             }
         });

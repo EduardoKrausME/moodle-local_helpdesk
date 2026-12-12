@@ -87,6 +87,39 @@ final class privacy_test extends provider_testcase {
     }
 
     /**
+     * Author export includes a private note; requester export does not include another user's note.
+     *
+     * @covers \local_helpdesk\local\internal_notes
+     */
+    public function test_internal_note_privacy(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $author = clone $USER;
+        $owner = $this->getDataGenerator()->create_user();
+        $ticket = $this->conversation($owner->id);
+        $id = \local_helpdesk\local\internal_notes::add((int)$ticket->get_id(), "Private audit note");
+        $fs = get_file_storage();
+        $fs->create_file_from_string([
+            "contextid" => context_system::instance()->id, "component" => "local_helpdesk",
+            "filearea" => "response", "itemid" => $id, "filepath" => "/", "filename" => "note.txt",
+        ], "secret");
+        $path = [get_string("pluginname", "local_helpdesk"), get_string("internalnotes", "local_helpdesk"), (string)$id];
+        $ownercontext = context_user::instance($owner->id);
+        provider::export_user_data(new approved_contextlist($owner, "local_helpdesk", [$ownercontext->id]));
+        $this->assertEmpty(writer::with_context($ownercontext)->get_data($path));
+        $authorcontext = context_user::instance($author->id);
+        $approved = new approved_contextlist($author, "local_helpdesk", [$authorcontext->id]);
+        provider::export_user_data($approved);
+        $export = writer::with_context($authorcontext)->get_data($path);
+        $this->assertSame("Private audit note", $export->message);
+        provider::delete_data_for_user($approved);
+        $this->assertFalse($DB->record_exists("local_helpdesk_response", ["id" => $id]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_ticket", ["id" => $ticket->get_id()]));
+        $this->assertEmpty($fs->get_area_files(context_system::instance()->id, "local_helpdesk", "response", $id));
+    }
+
+    /**
      * User context discovery is not confused with course or system context IDs.
      */
     public function test_context_discovery_and_export(): void {

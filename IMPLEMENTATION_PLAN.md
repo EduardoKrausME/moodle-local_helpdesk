@@ -104,7 +104,9 @@ A conversa utiliza páginas de 25 respostas com ordenação estável e snapshot 
 
 Depende de 05–06. Conversa principal e propriedades laterais, histórico, anexos e informações acadêmicas autorizadas, estado vazio e mobile. Reutilizar formulários, File API e integrações existentes. Não antecipar notas privadas nesta etapa; mostrar apenas dados acadêmicos permitidos pelas capacidades nativas do curso/atividade. Aceite: respostas, propriedades, anexos, navegação, teclado e privacidade, sem alterações acadêmicas.
 
-## 08 — Notas internas
+## 08 — Notas internas (implementação autorizada)
+
+Tipo internal separado, sem alteração de datas operacionais, notificações, estados ou primeira resposta. A visibilidade exige gerenciamento do chamado, capability específica e não ser o solicitante. Criação exige também addinternalnotes, sob lock e transação. Formulário privado distinto, anexos protegidos pelo tipo da resposta. MCP e exportação pública excluem notas inclusive das contagens; AI utiliza somente message. A Privacy API exporta a nota no contexto aprovado do autor e exclui seus arquivos. O relatório BI original de respostas por atendente exclui internal; SQL personalizado que referencia a tabela de respostas bloqueia a criação até ser revisado e substituído pelo relatório padrão seguro ou removido; nenhuma consulta personalizada é sobrescrita. Administradores com acesso SQL arbitrário continuam responsáveis pela proteção de consultas criadas posteriormente.
 
 Depende de 04,05,07. Visibilidade explicitamente privada em respostas/arquivos; não confundir com registros info/status existentes. Serviço central de filtragem em conversa, download, exportação, notificação, BI, MCP e AI. Sem envio ao solicitante; anexos com ACL no pluginfile; histórico auditável. Aceite: testes negativos de acesso direto e indireto por solicitante, auditor não autorizado e outra equipe, inclusive cache e links antigos.
 

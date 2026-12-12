@@ -53,8 +53,10 @@ final class conversation_query {
                 "local/helpdesk:view", "nopermissions", "");
         }
         // Legacy informational records were not rendered in the conversation. Do not change their visibility.
-        $where = "ticketid = :ticketid AND type IN (:message, :status)";
-        $params = ["ticketid" => $item->get_id(), "message" => response::TYPE_MESSAGE, "status" => response::TYPE_STATUS];
+        [$types, $params] = response_visibility::condition("type", "convtype",
+            response_visibility::can_view_internal($item), false);
+        $where = "ticketid = :ticketid AND {$types}";
+        $params["ticketid"] = $item->get_id();
         $latest = (int)$DB->get_field_sql("SELECT MAX(id) FROM {local_helpdesk_response} WHERE {$where}", $params);
         $snapshot = $snapshot > 0 ? min($snapshot, $latest) : $latest;
         $where .= " AND id <= :snapshot";
@@ -73,7 +75,9 @@ final class conversation_query {
             $owner = (int)$record->userid === (int)$item->get_userid() && !$system;
             $responsefiles = files::all("response", $record->id);
             $rows[] = [
-                "id" => (int)$record->id, "has_message" => $message, "has_status" => !$message,
+                "id" => (int)$record->id, "has_message" => $message,
+                "has_status" => $record->type === response::TYPE_STATUS,
+                "has_internal" => $record->type === response::TYPE_INTERNAL,
                 "user_fullname" => $system ? get_string("coresystem")
                     : ($author && !$author->deleted ? fullname($author) : get_string("userdeleted")),
                 "user_picture" => $author && !$author->deleted ? (new user_picture($author))->get_url($PAGE)->out(true) : "",
@@ -103,15 +107,18 @@ final class conversation_query {
             throw new \required_capability_exception($context ?? \context_system::instance(),
                 "local/helpdesk:view", "nopermissions", "");
         }
+        [$types, $typeparams] = response_visibility::condition("r.type", "filetype",
+            response_visibility::can_view_internal($item));
         $where = "f.contextid = :systemid AND f.component = :component AND f.filename <> :directory
                   AND ((f.filearea = :ticketarea AND f.itemid = :ticketid)
                     OR (f.filearea = :responsearea AND EXISTS
-                        (SELECT 1 FROM {local_helpdesk_response} r WHERE r.id = f.itemid AND r.ticketid = :responseid)))";
+                        (SELECT 1 FROM {local_helpdesk_response} r WHERE r.id = f.itemid
+                             AND r.ticketid = :responseid AND {$types})))";
         $params = [
             "systemid" => \context_system::instance()->id, "component" => "local_helpdesk", "directory" => ".",
             "ticketarea" => "ticket", "ticketid" => $item->get_id(),
             "responsearea" => "response", "responseid" => $item->get_id(),
-        ];
+        ] + $typeparams;
         $total = $DB->count_records_sql("SELECT COUNT(1) FROM {files} f WHERE {$where}", $params);
         $page = min(max(0, $page), max(0, (int)ceil($total / self::PAGE_SIZE) - 1));
         $records = $DB->get_records_sql("SELECT f.id FROM {files} f WHERE {$where} ORDER BY f.id DESC",
@@ -121,7 +128,12 @@ final class conversation_query {
         foreach (array_keys($records) as $id) {
             $file = $storage->get_file_by_id($id);
             if ($file && !$file->is_directory()) {
-                $rows[] = files::describe($file);
+                $description = files::describe($file);
+                $description["internal"] = $file->get_filearea() === "response"
+                    && $DB->record_exists("local_helpdesk_response", [
+                        "id" => $file->get_itemid(), "type" => response::TYPE_INTERNAL,
+                    ]);
+                $rows[] = $description;
             }
         }
         return ["files" => $rows, "page" => $page, "total" => $total];

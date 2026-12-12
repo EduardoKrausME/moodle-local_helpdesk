@@ -364,3 +364,12 @@
 .path-local-helpdesk .ticket-details .helpdesk-event {
     overflow-wrap: anywhere;
 }
+
+.path-local-helpdesk .ticket-details .helpdesk-internal-note {
+    border-left: 4px solid #a36a00;
+    overflow-wrap: anywhere;
+    margin-bottom: 1rem;
+}
+.path-local-helpdesk .ticket-details .helpdesk-internal-note > .card-header {
+    background: rgba(217, 154, 0, 0.13);
+}

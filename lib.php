@@ -80,6 +80,11 @@ function local_helpdesk_pluginfile($course, $cm, context $context, $filearea, $a
         return false;
     }
 
+    if ($filearea === "response"
+            && !\local_helpdesk\local\response_visibility::can_view($ticket, $response)) {
+        return false;
+    }
+
     // Extract the filename / filepath from the $args array.
     $filename = array_pop($args); // The last item in the $args array.
     if (!$args) {
@@ -94,6 +99,10 @@ function local_helpdesk_pluginfile($course, $cm, context $context, $filearea, $a
     $fs = get_file_storage();
     $file = $fs->get_file($context->id, "local_helpdesk", $filearea, $itemid, $filepath, $filename);
     if ($file) {
+        if ($filearea === "response" && $response->get_type() === \local_helpdesk\model\response::TYPE_INTERNAL) {
+            $options["cacheability"] = "private";
+            $forcedownload = true;
+        }
         send_stored_file($file, 0, 0, $forcedownload, $options);
         return true;
     }

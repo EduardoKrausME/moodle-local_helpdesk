@@ -143,8 +143,25 @@ if ($property !== "" && data_submitted()) {
     redirect($ticketurl, get_string("workflowsaved", "local_helpdesk"));
 }
 
+$noteform = null;
+if ($action === "internalnote" || \local_helpdesk\local\response_visibility::can_add($ticket)) {
+    if (!\local_helpdesk\local\response_visibility::can_add($ticket)) {
+        throw new required_capability_exception($context, "local/helpdesk:addinternalnotes", "nopermissions", "");
+    }
+    require_once($CFG->libdir . "/formslib.php");
+    $noteform = new \local_helpdesk\form\internal_note_form(new moodle_url("/local/helpdesk/ticket.php"));
+    if ($noteform->is_cancelled()) {
+        redirect($ticketurl);
+    } else if ($notedata = $noteform->get_data()) {
+        require_sesskey();
+        \local_helpdesk\local\internal_notes::add((int)$ticket->get_id(), $notedata->notemessage["text"],
+            (int)$notedata->noteattachment);
+        redirect($ticketurl, get_string("internalnotesaved", "local_helpdesk"));
+    }
+    $noteform->set_data(["id" => $ticket->get_idkey(), "central" => $returntoken]);
+}
 $form = null;
-if (!$ticket->has_closed() && $canreply) {
+if (!$ticket->has_closed() && $canreply && $action !== "internalnote") {
     $form = (new response_controller())->prepare($ticket, $hasticketmanage, $returntoken);
 }
 $templatecontext = ticket_detail_page::prepare($ticket, $returntoken,
@@ -154,6 +171,10 @@ $templatecontext = ticket_detail_page::prepare($ticket, $returntoken,
 \local_helpdesk\output\page::header();
 if ($form) {
     $templatecontext["responseform"] = $form->render();
+}
+if ($noteform) {
+    $templatecontext["noteform"] = $noteform->render();
+    $templatecontext["noteopen"] = $action === "internalnote";
 }
 echo $OUTPUT->render_from_template("local_helpdesk/ticket", $templatecontext);
 $PAGE->requires->js_call_amd("local_helpdesk/ticket", "init");

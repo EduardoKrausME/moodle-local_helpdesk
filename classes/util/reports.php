@@ -107,6 +107,81 @@ class reports {
     }
 
     /**
+     * Update the bundled legacy agent report without replacing customised SQL or other report fields.
+     *
+     * @return void
+     */
+    public static function exclude_internal_notes(): void {
+        global $DB, $CFG;
+        if (!self::has_page_access()) {
+            return;
+        }
+        $definition = json_decode(file_get_contents($CFG->dirroot . "/local/helpdesk/db/files/page-assignment_reports.json"));
+        $sql = $definition->blocks[0]->elements[0]->commandsql;
+        $legacy = str_replace("WHERE r.type IN ('message', 'status', 'info')\r\n", "", $sql);
+        $records = $DB->get_records_sql(
+            "SELECT e.id, e.commandsql
+               FROM {local_kopere_bi_element} e
+               JOIN {local_kopere_bi_block} b ON b.id = e.block_id
+               JOIN {local_kopere_bi_page} p ON p.id = b.page_id
+               JOIN {local_kopere_bi_cat} c ON c.id = p.cat_id
+              WHERE c.refkey = :category AND p.refkey = :page AND e.refkey = :element",
+            ["category" => "local_helpdesk", "page" => "assignment_reports", "element" => "tickets_by_agent"]
+        );
+        foreach ($records as $record) {
+            $normalise = static fn($value) => trim(preg_replace("/\s+/", " ", $value));
+            $variants = [
+                [$legacy, $sql],
+                [str_replace("mdl_", $CFG->prefix, $legacy), str_replace("mdl_", $CFG->prefix, $sql)],
+                [str_replace(["mdl_local_helpdesk_response", "mdl_user"], ["{local_helpdesk_response}", "{user}"], $legacy),
+                    str_replace(["mdl_local_helpdesk_response", "mdl_user"], ["{local_helpdesk_response}", "{user}"], $sql)],
+            ];
+            foreach ($variants as [$before, $after]) {
+                if ($normalise($record->commandsql) === $normalise($before)) {
+                    $DB->set_field("local_kopere_bi_element", "commandsql", $after, ["id" => $record->id]);
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Fail closed if a persisted BI query references the response table without the reviewed public predicate.
+     *
+     * Do not rewrite arbitrary administrator-defined SQL. Database administrators and users allowed to
+     * define arbitrary SQL remain trusted and must not create reports exposing private data.
+     *
+     * @return void
+     */
+    public static function require_safe_note_reports(): void {
+        global $DB, $CFG;
+        if (!$DB->get_manager()->table_exists(new \xmldb_table("local_kopere_bi_element"))) {
+            return;
+        }
+        $definition = json_decode(file_get_contents($CFG->dirroot . "/local/helpdesk/db/files/page-assignment_reports.json"));
+        $canonical = $definition->blocks[0]->elements[0]->commandsql;
+        $normalise = static fn($value) => trim(preg_replace("/\s+/", " ", $value));
+        $allowed = [
+            $normalise($canonical),
+            $normalise(str_replace("mdl_", $CFG->prefix, $canonical)),
+            $normalise(str_replace(["mdl_local_helpdesk_response", "mdl_user"],
+                ["{local_helpdesk_response}", "{user}"], $canonical)),
+        ];
+        $where = $DB->sql_like("commandsql", ":responses", false);
+        $records = $DB->get_recordset_select("local_kopere_bi_element", $where,
+            ["responses" => "%" . $DB->sql_like_escape("local_helpdesk_response") . "%"], "", "id, commandsql");
+        try {
+            foreach ($records as $record) {
+                if (!in_array($normalise($record->commandsql), $allowed, true)) {
+                    throw new \moodle_exception("internalnotebireview", "local_helpdesk");
+                }
+            }
+        } finally {
+            $records->close();
+        }
+    }
+
+    /**
      * Refuse scoped role activation if the user's independent BI access may bypass the report restriction.
      *
      * @param int $userid User to activate.

@@ -368,5 +368,10 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121104, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121105) {
+        \local_helpdesk\util\reports::exclude_internal_notes();
+        upgrade_plugin_savepoint(true, 2026121105, "local", "helpdesk");
+    }
+
     return true;
 }

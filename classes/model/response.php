@@ -41,6 +41,8 @@ class response {
      * info
      */
     const TYPE_INFO = "info";
+    /** @var string Private operational note. */
+    const TYPE_INTERNAL = "internal";
 
     /** @var int */
     protected $id;
@@ -107,7 +109,7 @@ class response {
      * @return bool|int
      */
     public function save($ticket) {
-        global $DB;
+        global $DB, $USER;
 
         $record = (object)[
             "id" => $this->id,
@@ -119,9 +121,22 @@ class response {
         ];
 
         if ($this->id) {
+            $storedtype = $DB->get_field("local_helpdesk_response", "type", ["id" => $this->id], MUST_EXIST);
+            if ($storedtype === self::TYPE_INTERNAL || $this->type === self::TYPE_INTERNAL) {
+                throw new \moodle_exception("internalnoteimmutable", "local_helpdesk");
+            }
             return $DB->update_record("local_helpdesk_response", $record);
         }
+        if ($this->type === self::TYPE_INTERNAL && ((int)$this->ticketid !== (int)$ticket->get_id()
+                || (int)$this->userid !== (int)$USER->id
+                || !\local_helpdesk\local\response_visibility::can_add($ticket))) {
+            throw new \required_capability_exception(\context_system::instance(),
+                "local/helpdesk:addinternalnotes", "nopermissions", "");
+        }
 
+        if ($this->type === self::TYPE_INTERNAL) {
+            \local_helpdesk\util\reports::require_safe_note_reports();
+        }
         unset($record->id);
         $this->id = $DB->insert_record("local_helpdesk_response", $record);
         return $this->id;
@@ -175,6 +190,9 @@ class response {
      */
     public function delete() {
         global $DB;
+        if ($DB->get_field("local_helpdesk_response", "type", ["id" => $this->id]) === self::TYPE_INTERNAL) {
+            throw new \moodle_exception("internalnoteimmutable", "local_helpdesk");
+        }
         return $DB->delete_records("local_helpdesk_response", ["id" => $this->id]);
     }
 

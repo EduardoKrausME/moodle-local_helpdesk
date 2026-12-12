@@ -63,6 +63,18 @@ $capabilities = [
         "riskbitmask" => RISK_PERSONAL,
         "archetypes" => [],
     ],
+    "local/helpdesk:viewinternalnotes" => [
+        "captype" => "read",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_PERSONAL,
+        "archetypes" => [],
+    ],
+    "local/helpdesk:addinternalnotes" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_PERSONAL | RISK_XSS,
+        "archetypes" => [],
+    ],
     "local/helpdesk:agentmanage" => [
         "captype" => "write",
         "contextlevel" => CONTEXT_SYSTEM,

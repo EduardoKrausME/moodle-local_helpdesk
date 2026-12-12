@@ -122,7 +122,9 @@ foreach ($tickets as $ticket) {
     // Get responses.
     try {
         $responsestext = [];
-        $responses = response::get_all(["ticketid = :ticketid"], ["ticketid" => $ticket->get_id()], "createdat ASC");
+        [$types, $params] = \local_helpdesk\local\response_visibility::condition("type", "exporttype");
+        $responses = response::get_all(["ticketid = :ticketid", $types],
+            ["ticketid" => $ticket->get_id()] + $params, "createdat ASC");
 
         if ($responses) {
             foreach ($responses as $resp) {

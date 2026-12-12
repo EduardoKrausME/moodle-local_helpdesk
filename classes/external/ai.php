@@ -110,7 +110,7 @@ class ai extends external_api {
 
         $responses = response::get_all(null, [
             "ticketid" => $ticket->get_id(),
-            "type" => "message",
+            "type" => response::TYPE_MESSAGE,
         ]);
         $responses = array_slice($responses, -3);
 
