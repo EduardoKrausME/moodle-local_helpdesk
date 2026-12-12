@@ -24,6 +24,7 @@
 
 namespace local_helpdesk\mail;
 
+use local_helpdesk\local\ticket_lock;
 use local_helpdesk\model\category_users;
 use local_helpdesk\model\response;
 use local_helpdesk\model\ticket;
@@ -80,6 +81,18 @@ class ticket_mail {
      * @param ticket $ticket
      */
     public function send_ticket(ticket $ticket) {
+        ticket_lock::run((int)$ticket->get_id(), function(ticket $fresh) {
+            $this->deliver_ticket($fresh);
+        });
+    }
+
+    /**
+     * Deliver using the current category under the same lock as transfers.
+     *
+     * @param ticket $ticket Fresh locked ticket.
+     * @return void
+     */
+    private function deliver_ticket(ticket $ticket): void {
         $sendevents = new send_message();
         $files = files::all("ticket", $ticket->get_id());
         $sendevents->set_event($this->build_event($ticket, $ticket->get_description(), $files));
@@ -108,6 +121,22 @@ class ticket_mail {
      * @param response $response
      */
     public function send_response(ticket $ticket, response $response) {
+        ticket_lock::run((int)$ticket->get_id(), function(ticket $fresh) use ($response) {
+            $reply = \local_helpdesk\model\response::get_by_id($response->get_id());
+            if ($reply && (int)$reply->get_ticketid() === (int)$fresh->get_id()) {
+                $this->deliver_response($fresh, $reply);
+            }
+        });
+    }
+
+    /**
+     * Deliver a persisted reply to the current authorised recipients.
+     *
+     * @param ticket $ticket Fresh locked ticket.
+     * @param response $response Fresh reply.
+     * @return void
+     */
+    private function deliver_response(ticket $ticket, response $response): void {
         $sendevents = new send_message();
         $files = files::all("response", $response->get_id());
         $sendevents->set_event($this->build_event($ticket, $response->get_message(), $files));

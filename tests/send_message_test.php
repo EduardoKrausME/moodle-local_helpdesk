@@ -57,6 +57,50 @@ final class send_message_test extends advanced_testcase {
     }
 
     /**
+     * A transferred ticket must not notify the previous category using a stale model.
+     *
+     * @covers \local_helpdesk\mail\ticket_mail
+     * @covers \local_helpdesk\local\ticket_assignment
+     */
+    public function test_notification_reloads_transferred_ticket(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $oldagent = $this->getDataGenerator()->create_user();
+        $newagent = $this->getDataGenerator()->create_user();
+        $first = $DB->insert_record("local_helpdesk_category", (object)[
+            "name" => "Previous category", "description" => "", "createdat" => time(),
+        ]);
+        $second = $DB->insert_record("local_helpdesk_category", (object)[
+            "name" => "Current category", "description" => "", "createdat" => time(),
+        ]);
+        \local_helpdesk\local\legacy_category_service::change($first, [$oldagent->id], true);
+        \local_helpdesk\local\legacy_category_service::change($second, [$newagent->id], true);
+        $staff = new \local_helpdesk\local\staff_service();
+        $staff->change($oldagent->id, "enable");
+        $staff->change($newagent->id, "enable");
+        $item = new ticket([
+            "userid" => $owner->id, "categoryid" => $first, "subject" => "Transferred ticket",
+            "description" => "Private content", "status" => ticket::STATUS_OPEN,
+            "priority" => ticket::PRIORITY_MEDIUM, "createdat" => time(), "updatedat" => time(),
+        ]);
+        $item->save();
+        \local_helpdesk\local\ticket_assignment::assign((int)$item->get_id(), (int)$second, 0, 0,
+            \local_helpdesk\local\ticket_history::fingerprint($item));
+        $this->assertEquals($first, $item->get_categoryid());
+        $sink = $this->redirectMessages();
+        try {
+            (new \local_helpdesk\mail\ticket_mail())->send_ticket($item);
+            $recipients = array_map("intval", array_column($sink->get_messages(), "useridto"));
+            $this->assertNotContains((int)$oldagent->id, $recipients);
+            $this->assertContains((int)$newagent->id, $recipients);
+        } finally {
+            $sink->close();
+        }
+    }
+
+    /**
      * Both initial delivery and a reused sender should use the active templates.
      */
     public function test_send_mail_initializes_and_refreshes_templates(): void {
