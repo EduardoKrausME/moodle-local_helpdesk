@@ -108,6 +108,7 @@ final class ticket_assignment {
                     "automatic:" . $team->distributionmode);
                 $DB->set_field("local_helpdesk_team", "distributioncursor", $cursor, ["id" => $team->id]);
             }
+            automation_dispatcher::enqueue($item, "created", (int)$item->get_id());
         });
     }
 

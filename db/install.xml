@@ -254,5 +254,62 @@
                 <INDEX NAME="expiry" UNIQUE="false" FIELDS="expiresat"/>
             </INDEXES>
         </TABLE>
+        <TABLE NAME="local_helpdesk_auto_rule" COMMENT="Opt-in structured automation rules">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="name" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="categoryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="eventtype" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="matchstatus" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="matchpriority" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="previousstatus" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="unassigned" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="actiontype" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="actionvalue" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="enabled" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="revision" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="user_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+                <KEY NAME="category_fk" TYPE="foreign" FIELDS="categoryid" REFTABLE="local_helpdesk_category" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="event_category" UNIQUE="false" FIELDS="eventtype, categoryid, enabled"/>
+            </INDEXES>
+        </TABLE>
+        <TABLE NAME="local_helpdesk_auto_job" COMMENT="Transactional automation executions and bounded audit">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="rootkey" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="ruleid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="revision" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="ticketid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="depth" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="eventtype" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="snapshot" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="outcome" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="attempts" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+                <FIELD NAME="nextattempt" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="user_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+                <KEY NAME="ticket_fk" TYPE="foreign" FIELDS="ticketid" REFTABLE="local_helpdesk_ticket" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="root_rule" UNIQUE="true" FIELDS="rootkey, ruleid"/>
+                <INDEX NAME="queue" UNIQUE="false" FIELDS="outcome, nextattempt, id"/>
+                <INDEX NAME="ticket_queue" UNIQUE="false" FIELDS="ticketid, outcome, id"/>
+                <INDEX NAME="rule_idx" UNIQUE="false" FIELDS="ruleid"/>
+            </INDEXES>
+        </TABLE>
     </TABLES>
 </XMLDB>

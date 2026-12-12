@@ -40,6 +40,20 @@ final class data {
      */
     public static function user_tables(): array {
         return [
+            "local_helpdesk_auto_rule" => [
+                "userid" => "privacy:metadata:workflowuser", "name" => "privacy:metadata:content",
+                "categoryid" => "privacy:metadata:categoryid", "actionvalue" => "privacy:metadata:workflowvalue",
+                "eventtype" => "privacy:metadata:state", "actiontype" => "privacy:metadata:state",
+                "matchstatus" => "privacy:metadata:state", "matchpriority" => "privacy:metadata:state",
+                "previousstatus" => "privacy:metadata:state", "timecreated" => "privacy:metadata:timestamps",
+                "timemodified" => "privacy:metadata:timestamps",
+            ],
+            "local_helpdesk_auto_job" => [
+                "userid" => "privacy:metadata:workflowuser", "ticketid" => "privacy:metadata:ticketid",
+                "ruleid" => "privacy:metadata:workflowvalue", "eventtype" => "privacy:metadata:state",
+                "snapshot" => "privacy:metadata:workflowvalue", "outcome" => "privacy:metadata:state",
+                "timecreated" => "privacy:metadata:timestamps", "timemodified" => "privacy:metadata:timestamps",
+            ],
             "local_helpdesk_canned" => [
                 "userid" => "privacy:metadata:workflowuser", "scope" => "privacy:metadata:state",
                 "teamid" => "privacy:metadata:team_user_teamid", "name" => "privacy:metadata:content",
@@ -116,7 +130,8 @@ final class data {
                 return true;
             }
         }
-        return $DB->record_exists("local_helpdesk_ticket", ["assigneduserid" => $userid])
+        return $DB->record_exists("local_helpdesk_auto_rule", ["actiontype" => "agent", "actionvalue" => (string)$userid])
+            || $DB->record_exists("local_helpdesk_ticket", ["assigneduserid" => $userid])
             || $DB->record_exists("local_helpdesk_ticket_history", ["olduserid" => $userid])
             || $DB->record_exists("local_helpdesk_ticket_history", ["newuserid" => $userid]);
     }
@@ -132,6 +147,31 @@ final class data {
         global $DB;
         $writer = writer::with_context($context);
         $root = [get_string("pluginname", "local_helpdesk")];
+        $rules = $DB->get_records("local_helpdesk_auto_rule", ["userid" => $userid]);
+        foreach ($rules as $record) {
+            if ($record->actiontype === "agent" && (int)$record->actionvalue !== $userid) {
+                unset($record->actionvalue);
+            }
+            $writer->export_data(array_merge($root, [get_string("automations", "local_helpdesk"), (string)$record->id]), $record);
+        }
+        $targets = $DB->get_records("local_helpdesk_auto_rule", ["actiontype" => "agent", "actionvalue" => (string)$userid],
+            "id", "id, timecreated, timemodified");
+        if ($targets) {
+            $writer->export_data(array_merge($root, [get_string("automationtargets", "local_helpdesk")]),
+                (object)["rules" => array_values($targets)]);
+        }
+        $jobs = $DB->get_records_sql(
+            "SELECT j.id, j.ruleid, j.eventtype, j.outcome, j.attempts, j.timecreated, j.timemodified
+               FROM {local_helpdesk_auto_job} j
+              WHERE j.userid = :userid OR (j.userid IS NULL AND EXISTS
+                    (SELECT 1 FROM {local_helpdesk_auto_rule} r WHERE r.id = j.ruleid AND r.userid = :owner))
+           ORDER BY j.id",
+            ["userid" => $userid, "owner" => $userid]
+        );
+        if ($jobs) {
+            $writer->export_data(array_merge($root, [get_string("automationaudit", "local_helpdesk")]),
+                (object)["executions" => array_values($jobs)]);
+        }
         $canned = $DB->get_records("local_helpdesk_canned", ["userid" => $userid]);
         foreach ($canned as $record) {
             $writer->export_data(array_merge($root, [get_string("cannedresponses", "local_helpdesk"), (string)$record->id]),
@@ -223,6 +263,7 @@ final class data {
      */
     public static function delete_user(int $userid): void {
         global $DB;
+        \local_helpdesk\local\automation_rules::delete_user($userid);
         \local_helpdesk\local\bulk_preview::delete_user($userid);
         $tickets = $DB->get_records("local_helpdesk_ticket", ["userid" => $userid], "id", "id");
         foreach ($tickets as $record) {

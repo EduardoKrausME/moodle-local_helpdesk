@@ -1,0 +1,151 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/automations
+    Example context (json):
+    {"listing":true,"url":"/local/helpdesk/automations.php","rules":[]}
+}}
+<h2>{{#str}}automations, local_helpdesk{{/str}}</h2>
+<p>{{#str}}automationhelp, local_helpdesk{{/str}}</p>
+{{#admin}}
+    <form method="post" action="{{{url}}}" class="mb-3">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="toggle">
+        {{#globalenabled}}
+            <input type="hidden" name="enabled" value="0">
+            <button class="btn btn-secondary" type="submit">{{#str}}automationdisable, local_helpdesk{{/str}}</button>
+        {{/globalenabled}}
+        {{^globalenabled}}
+            <input type="hidden" name="enabled" value="1">
+            <button class="btn btn-secondary" type="submit">{{#str}}automationenable, local_helpdesk{{/str}}</button>
+        {{/globalenabled}}
+    </form>
+{{/admin}}
+{{#simulation}}<p role="status" class="alert alert-info">{{#str}}automationsimulation, local_helpdesk{{/str}}: {{simulation}}</p>{{/simulation}}
+{{#editing}}
+<form method="post" action="{{{url}}}" class="mb-3">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="id" value="{{id}}">
+    <input type="hidden" name="revision" value="{{revision}}">
+    <div class="form-group">
+        <label for="auto-name">{{#str}}automationname, local_helpdesk{{/str}}</label>
+        <input class="form-control" id="auto-name" name="name" value="{{name}}" maxlength="100" required>
+    </div>
+    <div class="form-group">
+        <label for="auto-category">{{#str}}ticketcategoryshort, local_helpdesk{{/str}}</label>
+        <select class="form-control" id="auto-category" name="categoryid" required>
+            {{#categories}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}} (#{{id}})</option>{{/categories}}
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="auto-event">{{#str}}automationevent, local_helpdesk{{/str}}</label>
+        <select class="form-control" id="auto-event" name="eventtype">
+            {{#events}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/events}}
+        </select>
+    </div>
+    <fieldset class="mb-3">
+        <legend>{{#str}}automationconditions, local_helpdesk{{/str}}</legend>
+        <label for="auto-status">{{#str}}ticketstatusshort, local_helpdesk{{/str}}</label>
+        <select class="form-control mb-2" id="auto-status" name="matchstatus">
+            {{#statuses}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/statuses}}
+        </select>
+        <label for="auto-priority">{{#str}}ticketpriorityshort, local_helpdesk{{/str}}</label>
+        <select class="form-control mb-2" id="auto-priority" name="matchpriority">
+            {{#priorities}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/priorities}}
+        </select>
+        <label for="auto-previous">{{#str}}automationprevious, local_helpdesk{{/str}}</label>
+        <select class="form-control mb-2" id="auto-previous" name="previousstatus">
+            {{#previous}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/previous}}
+        </select>
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="auto-unassigned" name="unassigned" value="1" {{#unassigned}}checked{{/unassigned}}>
+            <label class="form-check-label" for="auto-unassigned">{{#str}}automationunassigned, local_helpdesk{{/str}}</label>
+        </div>
+    </fieldset>
+    <div class="form-group">
+        <label for="auto-action">{{#str}}action{{/str}}</label>
+        <select class="form-control" id="auto-action" name="actiontype">
+            {{#actions}}<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/actions}}
+        </select>
+        <label for="auto-value">{{#str}}automationvalue, local_helpdesk{{/str}}</label>
+        <input class="form-control" id="auto-value" name="actionvalue" value="{{actionvalue}}" maxlength="32" aria-describedby="auto-value-help">
+        <p id="auto-value-help">{{#str}}automationvaluehelp, local_helpdesk{{/str}}</p>
+    </div>
+    <div class="form-group">
+        <label for="auto-order">{{#str}}automationorder, local_helpdesk{{/str}}</label>
+        <input type="number" class="form-control" id="auto-order" name="sortorder" min="0" max="10000" value="{{sortorder}}" required>
+    </div>
+    <p>{{#str}}automationexecutorhelp, local_helpdesk{{/str}}</p>
+    <div class="form-check mb-3">
+        <input type="checkbox" id="auto-enabled" class="form-check-input" name="enabled" value="1" {{#enabled}}checked{{/enabled}}>
+        <label class="form-check-label" for="auto-enabled">{{#str}}automationactive, local_helpdesk{{/str}}</label>
+    </div>
+    <button type="submit" class="btn btn-primary">{{#str}}savechanges{{/str}}</button>
+    <a href="{{{url}}}" class="btn btn-secondary">{{#str}}cancel{{/str}}</a>
+</form>
+{{/editing}}
+{{#listing}}
+    <p><a class="btn btn-primary" href="{{{newurl}}}">{{#str}}automationnew, local_helpdesk{{/str}}</a>
+        <a class="btn btn-secondary" href="{{{recenturl}}}">{{#str}}automationaudit, local_helpdesk{{/str}}</a></p>
+    {{#rules}}
+        <section class="card mb-3">
+            <div class="card-body">
+                <h3>{{name}}</h3>
+                <p>{{eventlabel}} · {{actionlabel}} {{actionvalue}} · {{#str}}automationorder, local_helpdesk{{/str}}: {{sortorder}}</p>
+                <p>{{#enabled}}{{#str}}automationactive, local_helpdesk{{/str}}{{/enabled}}
+                    {{^enabled}}{{#str}}automationinactive, local_helpdesk{{/str}}{{/enabled}}</p>
+                <a href="{{{editurl}}}" class="btn btn-secondary">{{#str}}edit{{/str}}<span class="sr-only"> {{name}}</span></a>
+                <a href="{{{auditurl}}}" class="btn btn-secondary">{{#str}}automationaudit, local_helpdesk{{/str}}</a>
+                <details class="my-2">
+                    <summary>{{#str}}automationsimulation, local_helpdesk{{/str}}</summary>
+                    <form method="post" action="{{{url}}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="action" value="simulate">
+                        <input type="hidden" name="id" value="{{id}}">
+                        <label for="auto-ticket-{{id}}">{{#str}}automationticket, local_helpdesk{{/str}}</label>
+                        <input type="number" class="form-control" id="auto-ticket-{{id}}" name="ticketkey" min="1" required>
+                        <label for="auto-prev-{{id}}">{{#str}}automationprevious, local_helpdesk{{/str}}</label>
+                        <input class="form-control" id="auto-prev-{{id}}" name="simulateprevious">
+                        <button class="btn btn-secondary mt-2" type="submit">{{#str}}automationsimulation, local_helpdesk{{/str}}</button>
+                    </form>
+                </details>
+                <details>
+                    <summary>{{#str}}delete{{/str}}</summary>
+                    <form method="post" action="{{{url}}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="{{id}}">
+                        <input type="hidden" name="revision" value="{{revision}}">
+                        <button class="btn btn-danger" type="submit">{{#str}}confirm{{/str}} {{#str}}delete{{/str}}</button>
+                    </form>
+                </details>
+            </div>
+        </section>
+    {{/rules}}
+    {{{paging}}}
+{{/listing}}
+{{#audit}}
+    <h3>{{#str}}automationaudit, local_helpdesk{{/str}}</h3>
+    <div class="table-responsive"><table class="generaltable">
+        <thead><tr><th scope="col">{{#str}}automationticket, local_helpdesk{{/str}}</th>
+            <th scope="col">{{#str}}automationoutcome, local_helpdesk{{/str}}</th>
+            <th scope="col">{{#str}}automationattempts, local_helpdesk{{/str}}</th>
+            <th scope="col">{{#str}}date{{/str}}</th></tr></thead>
+        <tbody>{{#jobs}}<tr><th scope="row">{{ticketkey}}</th><td>{{outcome}}</td><td>{{attempts}}</td><td>{{date}}</td></tr>{{/jobs}}</tbody>
+    </table></div>
+{{/audit}}

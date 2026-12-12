@@ -122,7 +122,9 @@ Respostas prontas em texto simples, pessoais, por equipe ativa ou globais. Compa
 
 Depende de 06–09. Respostas prontas pessoais/equipe/global, variáveis permitidas e sanitizadas, revisão humana. Ações em lote de status, prioridade, categoria, departamento, equipe e responsável, com confirmação, autorização por chamado, resultado individual e prevenção de reenvio. Aceite: lote misto, falha parcial, escopo, XSS, substituição segura de variáveis, sem envio automático.
 
-## 11 — Automações
+## 11 — Automações (implementação autorizada)
+
+Fila transacional por regra e raiz de evento, única por raiz/regra, profundidade máxima cinco, três tentativas com atraso exponencial, auditoria de 30 dias e ordem por prioridade da regra e ID. Regras desativadas por padrão e chave global exclusiva do administrador; executor é o último editor autorizado, com nova validação em cada execução. Uma ação estruturada por regra; simulação não grava alterações. Jobs pendentes não copiam a identidade pessoal do executor, que é resolvida pela revisão vigente ao processar a fila. A auditoria conserva somente dados operacionais e resultados, e a exclusão de um chamado remove a fila correspondente. Não há conteúdo de respostas na fila, nem envio automático. Condições verificadas no evento e no estado atual. Tarefas legadas permanecem intactas.
 
 Depende de 05,09–10. Regras evento/condições/ações para criação, respostas públicas e transições; regras simples de categoria/prioridade/encaminhamento. Reutilizar lembrete e fechamento existentes sem duplicação. Ordem determinística, logs sem conteúdo sensível, simulação, idempotência, limite de recursão, locks, execução pós-transação. Aceite: ciclos, duplicatas, retries, regras conflitantes, desativação e preservação do cron legado.
 

@@ -424,5 +424,58 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121107, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121108) {
+        $table = new xmldb_table("local_helpdesk_auto_rule");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("name", XMLDB_TYPE_CHAR, "100", null, XMLDB_NOTNULL);
+        $table->add_field("categoryid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("eventtype", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("matchstatus", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("matchpriority", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("previousstatus", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("unassigned", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("sortorder", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("actiontype", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("actionvalue", XMLDB_TYPE_CHAR, "32", null, XMLDB_NOTNULL);
+        $table->add_field("enabled", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("revision", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("user_fk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_key("category_fk", XMLDB_KEY_FOREIGN, ["categoryid"], "local_helpdesk_category", ["id"]);
+        $table->add_index("event_category", XMLDB_INDEX_NOTUNIQUE, ["eventtype", "categoryid", "enabled"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        $table = new xmldb_table("local_helpdesk_auto_job");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field("rootkey", XMLDB_TYPE_CHAR, "64", null, XMLDB_NOTNULL);
+        $table->add_field("ruleid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("revision", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10");
+        $table->add_field("ticketid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("depth", XMLDB_TYPE_INTEGER, "2", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("eventtype", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("snapshot", XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field("outcome", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("attempts", XMLDB_TYPE_INTEGER, "2", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("nextattempt", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("user_fk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_key("ticket_fk", XMLDB_KEY_FOREIGN, ["ticketid"], "local_helpdesk_ticket", ["id"]);
+        $table->add_index("root_rule", XMLDB_INDEX_UNIQUE, ["rootkey", "ruleid"]);
+        $table->add_index("queue", XMLDB_INDEX_NOTUNIQUE, ["outcome", "nextattempt", "id"]);
+        $table->add_index("ticket_queue", XMLDB_INDEX_NOTUNIQUE, ["ticketid", "outcome", "id"]);
+        $table->add_index("rule_idx", XMLDB_INDEX_NOTUNIQUE, ["ruleid"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121108, "local", "helpdesk");
+    }
+
     return true;
 }

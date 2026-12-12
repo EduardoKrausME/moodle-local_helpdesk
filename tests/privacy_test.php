@@ -59,6 +59,42 @@ final class privacy_test extends provider_testcase {
     }
 
     /**
+     * Rule authors and explicit assignment targets are covered by privacy discovery and erasure.
+     *
+     * @covers \local_helpdesk\local\automation_rules
+     * @covers \local_helpdesk\local\automation_dispatcher
+     */
+    public function test_automation_privacy(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $admin = clone $USER;
+        $target = $this->getDataGenerator()->create_user();
+        $owner = $this->getDataGenerator()->create_user();
+        $item = $this->conversation($owner->id);
+        $rule = \local_helpdesk\local\automation_rules::save(0, [
+            "name" => "Private rule", "categoryid" => $item->get_categoryid(), "eventtype" => "created",
+            "matchstatus" => "", "matchpriority" => "", "previousstatus" => "", "unassigned" => 0,
+            "sortorder" => 0, "actiontype" => "agent", "actionvalue" => (string)$target->id,
+        ], true);
+        \local_helpdesk\local\automation_rules::toggle(true);
+        \local_helpdesk\local\automation_dispatcher::enqueue($item, "created", (int)$item->get_id());
+        $admincontext = context_user::instance($admin->id);
+        $targetcontext = context_user::instance($target->id);
+        $this->assertContains((int)$targetcontext->id,
+            array_map("intval", provider::get_contexts_for_userid($target->id)->get_contextids()));
+        provider::export_user_data(new approved_contextlist($admin, "local_helpdesk", [$admincontext->id]));
+        $path = [get_string("pluginname", "local_helpdesk"), get_string("automations", "local_helpdesk"), (string)$rule];
+        $export = writer::with_context($admincontext)->get_data($path);
+        $this->assertSame("Private rule", $export->name);
+        $this->assertFalse(property_exists($export, "actionvalue"));
+        provider::delete_data_for_user(new approved_contextlist($target, "local_helpdesk", [$targetcontext->id]));
+        $this->assertFalse($DB->record_exists("local_helpdesk_auto_rule", ["id" => $rule]));
+        $this->assertFalse($DB->record_exists("local_helpdesk_auto_job", ["ruleid" => $rule]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_ticket", ["id" => $item->get_id()]));
+    }
+
+    /**
      * Private saved views are discovered, exported and deleted in their owner's context.
      *
      * @covers \local_helpdesk\local\saved_views

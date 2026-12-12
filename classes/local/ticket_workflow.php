@@ -135,6 +135,7 @@ final class ticket_workflow {
             "message" => $message, "createdat" => $now,
         ]);
         $reply->save($item);
+        automation_dispatcher::enqueue($item, "reply", (int)$reply->get_id());
         return $reply;
     }
 

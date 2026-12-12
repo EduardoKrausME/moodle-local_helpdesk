@@ -49,7 +49,7 @@ final class ticket_history {
     public static function record(ticket $item, int $actor, string $action, string $before, string $after,
             string $reason = "", int $olduser = 0, int $newuser = 0): void {
         global $DB;
-        $DB->insert_record("local_helpdesk_ticket_history", (object)[
+        $historyid = $DB->insert_record("local_helpdesk_ticket_history", (object)[
             "ticketid" => $item->get_id(), "userid" => $actor ?: null, "action" => $action,
             "oldvalue" => $before, "newvalue" => $after, "reason" => $reason ?: null,
             "olduserid" => $olduser ?: null, "newuserid" => $newuser ?: null, "timecreated" => time(),
@@ -58,6 +58,10 @@ final class ticket_history {
             "context" => access::ticket_context($item) ?? context_system::instance(),
             "objectid" => $item->get_id(), "userid" => $actor, "other" => ["action" => $action],
         ])->trigger();
+        if (in_array($action, ["status", "reopen"], true)) {
+            $previous = json_decode($before, true);
+            automation_dispatcher::enqueue($item, "transition", (int)$historyid, $previous["status"]);
+        }
     }
 
     /**

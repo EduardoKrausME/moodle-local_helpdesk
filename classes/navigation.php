@@ -139,7 +139,7 @@ class navigation {
      * @throws dml_exception
      */
     public static function get_secondarynav(): \core\navigation\views\secondary {
-        global $PAGE;
+        global $PAGE, $USER;
 
         $nav = new \core\navigation\views\secondary($PAGE);
 
@@ -164,6 +164,11 @@ class navigation {
         if (has_capability("local/helpdesk:agentmanage", context_system::instance())) {
             $surl = new moodle_url("/local/helpdesk/agents.php");
             $nav->add_node($nav::create(get_string("agents", "local_helpdesk"), $surl));
+        }
+
+        if (\local_helpdesk\local\automation_rules::allowed((int)$USER->id)) {
+            $surl = new moodle_url("/local/helpdesk/automations.php");
+            $nav->add_node($nav::create(get_string("automations", "local_helpdesk"), $surl));
         }
 
         if (has_capability("local/helpdesk:reportall", context_system::instance())

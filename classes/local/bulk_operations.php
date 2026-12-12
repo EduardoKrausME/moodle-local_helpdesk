@@ -74,15 +74,17 @@ final class bulk_operations {
      *
      * @param ticket $item Ticket.
      * @param array $plan Normalised operation.
+     * @param int|null $actor Explicit authorised executor.
      * @return array
      */
-    public static function validate(ticket $item, array $plan): array {
+    public static function validate(ticket $item, array $plan, ?int $actor = null): array {
         global $DB, $USER;
-        access::require_manage_ticket($item);
+        $actor = $actor ?? (int)$USER->id;
+        access::require_manage_ticket($item, null, $actor);
         $operation = $plan["operation"];
         $value = $plan["value"];
         if ($operation === "status") {
-            ticket_workflow::validate($item, $value, (int)$USER->id, $plan["reason"]);
+            ticket_workflow::validate($item, $value, $actor, $plan["reason"]);
             return [];
         }
         if ($operation === "priority") {
@@ -111,7 +113,7 @@ final class bulk_operations {
         } else if ($operation === "agent") {
             $agent = (int)$value;
         }
-        ticket_assignment::check_destination($item, $category, $team, $agent, (int)$USER->id);
+        ticket_assignment::check_destination($item, $category, $team, $agent, $actor);
         return [$category, $team, $agent];
     }
 
@@ -120,19 +122,21 @@ final class bulk_operations {
      *
      * @param ticket $item Fresh ticket.
      * @param array $plan Normalised operation.
+     * @param int|null $actor Explicit authorised executor.
      * @return bool Whether a change occurred.
      */
-    public static function apply(ticket $item, array $plan): bool {
+    public static function apply(ticket $item, array $plan, ?int $actor = null): bool {
         global $USER;
-        $destination = self::validate($item, $plan);
+        $actor = $actor ?? (int)$USER->id;
+        $destination = self::validate($item, $plan, $actor);
         if ($plan["operation"] === "status") {
-            return ticket_workflow::apply($item, $plan["value"], (int)$USER->id, $plan["reason"]);
+            return ticket_workflow::apply($item, $plan["value"], $actor, $plan["reason"]);
         }
         if ($plan["operation"] === "priority") {
-            return $item->change_priority($plan["value"], (int)$USER->id);
+            return $item->change_priority($plan["value"], $actor);
         }
         return ticket_assignment::apply($item, $destination[0], $destination[1], $destination[2],
-            (int)$USER->id, $plan["reason"]);
+            $actor, $plan["reason"]);
     }
 
     /**

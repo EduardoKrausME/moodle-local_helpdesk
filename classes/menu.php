@@ -67,6 +67,14 @@ class menu {
                 "icon" => "description",
             ];
         }
+        if ($canmanage && has_capability("local/helpdesk:automationmanage", \context_system::instance())) {
+            $children[] = [
+                "title" => get_string("automations", "local_helpdesk"),
+                "url" => new moodle_url("/local/helpdesk/automations.php"),
+                "icon" => "settings",
+                "capability" => "local/helpdesk:automationmanage",
+            ];
+        }
         if ($canview && has_capability("moodle/site:config", $context)) {
             $children[] = [
                 "title" => get_string("categories", "local_helpdesk"),

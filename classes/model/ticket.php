@@ -243,6 +243,7 @@ class ticket {
         $fs->delete_area_files($context->id, "local_helpdesk", "ticket", $this->id);
         $DB->delete_records("local_helpdesk_response", ["ticketid" => $this->id]);
         $DB->delete_records("local_helpdesk_ticket_history", ["ticketid" => $this->id]);
+        $DB->delete_records("local_helpdesk_auto_job", ["ticketid" => $this->id]);
         return $DB->delete_records("local_helpdesk_ticket", ["id" => $this->id]);
     }
 
