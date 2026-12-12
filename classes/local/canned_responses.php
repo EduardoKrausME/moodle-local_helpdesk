@@ -265,7 +265,9 @@ final class canned_responses {
             $where .= " AND " . $DB->sql_like("name", ":search", false);
             $params["search"] = "%" . $DB->sql_like_escape($search) . "%";
         }
-        return array_values($DB->get_records_select("local_helpdesk_canned", $where, $params, "name, id", "id, name, scope", 0, 100));
+        return array_values($DB->get_records_select(
+            "local_helpdesk_canned", $where, $params, "name, id", "id, name, scope", 0, 100
+        ));
     }
 
     /**

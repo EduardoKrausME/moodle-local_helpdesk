@@ -181,7 +181,9 @@ if ($form) {
     $templatecontext["responseform"] = $form->render();
     if ($hasticketmanage) {
         $templatecontext["cannedsearch"] = optional_param("cannedsearch", "", PARAM_TEXT);
-        $templatecontext["cannedoptions"] = \local_helpdesk\local\canned_responses::options($ticket, $templatecontext["cannedsearch"]);
+        $templatecontext["cannedoptions"] = \local_helpdesk\local\canned_responses::options(
+            $ticket, $templatecontext["cannedsearch"]
+        );
         $templatecontext["cannedurl"] = (new moodle_url("/local/helpdesk/canned.php"))->out(true);
         $templatecontext["showcanned"] = true;
         $templatecontext["cannedopen"] = $templatecontext["cannedsearch"] !== ""

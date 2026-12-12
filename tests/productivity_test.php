@@ -103,7 +103,11 @@ final class productivity_test extends advanced_testcase {
      */
     public function test_canned_scopes(): void {
         $this->resetAfterTest();
-        [, $agent, $other, [$item, $team], [$foreign]] = $this->fixture();
+        $fixture = $this->fixture();
+        $agent = $fixture[1];
+        $other = $fixture[2];
+        [$item, $team] = $fixture[3];
+        $foreign = $fixture[4][0];
         $shared = canned_responses::save(0, "team", $team, "Team text", "Shared");
         $global = canned_responses::save(0, "global", 0, "Global text", "Global");
         $this->setUser($agent);
@@ -123,7 +127,9 @@ final class productivity_test extends advanced_testcase {
     public function test_canned_draft_is_safe(): void {
         global $DB;
         $this->resetAfterTest();
-        [$owner, , , [, , $category]] = $this->fixture();
+        $fixture = $this->fixture();
+        $owner = $fixture[0];
+        $category = $fixture[3][2];
         $item = $this->item($owner, $category, "<script>alert(1)</script>{{agent.firstname}}");
         $id = canned_responses::save(0, "personal", 0, "Reply", "Hello {{requester.firstname}}\n{{ticket.subject}}");
         $draft = canned_responses::draft($item, $id);
@@ -142,7 +148,11 @@ final class productivity_test extends advanced_testcase {
     public function test_bulk_scope_and_idempotence(): void {
         global $DB;
         $this->resetAfterTest();
-        [, $agent, $other, [$item], [$foreign]] = $this->fixture();
+        $fixture = $this->fixture();
+        $agent = $fixture[1];
+        $other = $fixture[2];
+        $item = $fixture[3][0];
+        $foreign = $fixture[4][0];
         $this->setUser($agent);
         $plan = bulk_operations::normalise("status", ticket::STATUS_PENDING, 0, "");
         $token = bulk_preview::create([$item->get_id(), $foreign->get_id()], $plan);
@@ -168,7 +178,10 @@ final class productivity_test extends advanced_testcase {
      */
     public function test_partial_and_stale(): void {
         $this->resetAfterTest();
-        [$owner, , , [$item, , $category]] = $this->fixture();
+        $fixture = $this->fixture();
+        $owner = $fixture[0];
+        $item = $fixture[3][0];
+        $category = $fixture[3][2];
         $second = $this->item($owner, $category);
         $token = bulk_preview::create([$item->get_id(), $second->get_id()],
             bulk_operations::normalise("priority", ticket::PRIORITY_HIGH, 0, ""));
@@ -185,7 +198,10 @@ final class productivity_test extends advanced_testcase {
      */
     public function test_department_transfer(): void {
         $this->resetAfterTest();
-        [, , , [$item], [, , $category, $department]] = $this->fixture();
+        $fixture = $this->fixture();
+        $item = $fixture[3][0];
+        $category = $fixture[4][2];
+        $department = $fixture[4][3];
         $token = bulk_preview::create([$item->get_id()],
             bulk_operations::normalise("department", (string)$department, $category, "Transfer"));
         $result = json_decode(bulk_preview::execute($token)->results, true);
@@ -201,7 +217,10 @@ final class productivity_test extends advanced_testcase {
      */
     public function test_bulk_team_and_agent_capacity(): void {
         $this->resetAfterTest();
-        [$owner, $agent, , [$item, $team, $category]] = $this->fixture();
+        $fixture = $this->fixture();
+        $owner = $fixture[0];
+        $agent = $fixture[1];
+        [$item, $team, $category] = $fixture[3];
         $second = $this->item($owner, $category);
         $third = $this->item($owner, $category);
         $token = bulk_preview::create([$second->get_id(), $third->get_id()],
@@ -228,7 +247,10 @@ final class productivity_test extends advanced_testcase {
      */
     public function test_bulk_scope_revoked(): void {
         $this->resetAfterTest();
-        [, $agent, , [$item, $team, $category], [, , $foreigncategory]] = $this->fixture();
+        $fixture = $this->fixture();
+        $agent = $fixture[1];
+        [$item, $team, $category] = $fixture[3];
+        $foreigncategory = $fixture[4][2];
         $this->setUser($agent);
         $token = bulk_preview::create([$item->get_id()],
             bulk_operations::normalise("category", (string)$foreigncategory, 0, ""));
@@ -252,7 +274,8 @@ final class productivity_test extends advanced_testcase {
     public function test_batch_retention(): void {
         global $DB;
         $this->resetAfterTest();
-        [, , , [$item]] = $this->fixture();
+        $fixture = $this->fixture();
+        $item = $fixture[3][0];
         $token = bulk_preview::create([$item->get_id()], bulk_operations::normalise("status", ticket::STATUS_PENDING, 0, ""));
         $DB->set_field("local_helpdesk_bulk", "expiresat", time() - 1, ["token" => $token]);
         bulk_preview::purge();

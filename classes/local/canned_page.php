@@ -80,7 +80,9 @@ final class canned_page {
                     "expected" => canned_responses::fingerprint($record),
                 ];
             }
-            $data["paging"] = $OUTPUT->paging_bar($result["total"], $result["page"], 25, new moodle_url($url, ["search" => $search]));
+            $data["paging"] = $OUTPUT->paging_bar(
+                $result["total"], $result["page"], 25, new moodle_url($url, ["search" => $search])
+            );
         }
         \local_helpdesk\output\page::start();
         \local_helpdesk\output\page::header();
