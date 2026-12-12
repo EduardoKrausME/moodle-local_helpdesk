@@ -134,6 +134,7 @@ final class ticket_detail_page {
                 : get_string("workflowunassigned", "local_helpdesk");
             $result["agentname"] = $agent ? fullname($agent) : get_string("workflowunassigned", "local_helpdesk");
         }
+        $result["satisfaction"] = satisfaction::presentation($item, $returntoken);
         return $result;
     }
 

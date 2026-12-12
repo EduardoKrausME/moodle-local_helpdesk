@@ -38,6 +38,18 @@ if ($hassiteconfig) {
     $description = get_string("setting_menu_description", "local_helpdesk");
     $setting = new admin_setting_configselect($name, $title, $description, "course", $options);
     $settings->add($setting);
+    $settings->add(new admin_setting_configcheckbox(
+        "local_helpdesk/satisfactionenabled", get_string("satisfactionenabled", "local_helpdesk"),
+        get_string("satisfactionenabled_desc", "local_helpdesk"), 0
+    ));
+    $settings->add(new admin_setting_configtext(
+        "local_helpdesk/satisfactiondays", get_string("satisfactiondays", "local_helpdesk"),
+        get_string("satisfactiondays_desc", "local_helpdesk"), 30, PARAM_INT
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        "local_helpdesk/satisfactioninvite", get_string("satisfactioninvite", "local_helpdesk"),
+        get_string("satisfactioninvite_desc", "local_helpdesk"), 0
+    ));
 
     if ($ADMIN->fulltree) {
         $settings->add(new admin_setting_configmultiselect(

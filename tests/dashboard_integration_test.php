@@ -100,6 +100,7 @@ final class dashboard_integration_test extends advanced_testcase {
             "local/helpdesk:addinternalnotes",
             "local/helpdesk:cannedmanage",
             "local/helpdesk:automationmanage",
+            "local/helpdesk:viewsatisfaction",
         ], array_keys($definitions));
     }
 }

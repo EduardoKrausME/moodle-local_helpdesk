@@ -30,6 +30,7 @@
         <span class="badge status-{{status}}">{{status_translated}}</span>
         <span class="badge priority-{{priority}}">{{priority_translated}}</span>
     </div>
+    {{#satisfaction}}{{> local_helpdesk/satisfaction}}{{/satisfaction}}
     <div class="row">
         <section class="col-md-7 col-lg-8 helpdesk-conversation" aria-labelledby="helpdesk-conversation-title">
             <h3 id="helpdesk-conversation-title">{{#str}}detailconversation, local_helpdesk{{/str}}</h3>

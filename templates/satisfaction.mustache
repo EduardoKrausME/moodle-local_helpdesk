@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/satisfaction
+    Example context (json):
+    {"canrate":true,"cycle":1,"idkey":123,"url":"/local/helpdesk/ticket.php","choices":[{"value":5,"label":"5"}]}
+}}
+<section class="card mb-3" aria-labelledby="helpdesk-satisfaction-title">
+    <div class="card-body">
+        <h3 id="helpdesk-satisfaction-title">{{#str}}satisfaction, local_helpdesk{{/str}}</h3>
+        {{#canrate}}
+            <p>{{#str}}satisfactionconsent, local_helpdesk{{/str}}</p>
+            <p>{{#str}}satisfactionexpires, local_helpdesk, {{expires}}{{/str}}</p>
+            <form method="post" action="{{{url}}}">
+                <input type="hidden" name="action" value="satisfaction">
+                <input type="hidden" name="id" value="{{idkey}}">
+                <input type="hidden" name="central" value="{{central}}">
+                <input type="hidden" name="cycle" value="{{cycle}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <fieldset class="mb-3">
+                    <legend>{{#str}}satisfactionquestion, local_helpdesk{{/str}}</legend>
+                    {{#choices}}
+                        <div class="form-check">
+                            <input class="form-check-input" id="satisfaction-rating-{{value}}" type="radio"
+                                   name="rating" value="{{value}}" required>
+                            <label class="form-check-label" for="satisfaction-rating-{{value}}">{{label}}</label>
+                        </div>
+                    {{/choices}}
+                </fieldset>
+                <div class="form-group">
+                    <label for="satisfaction-feedback">{{#str}}satisfactionfeedback, local_helpdesk{{/str}}</label>
+                    <textarea class="form-control" name="feedback" id="satisfaction-feedback" maxlength="2000" rows="3"></textarea>
+                </div>
+                <button class="btn btn-primary" type="submit">{{#str}}satisfactionsubmit, local_helpdesk{{/str}}</button>
+            </form>
+        {{/canrate}}
+        {{#ratings}}
+            <div class="border-top pt-3 mt-3">
+                <p><strong>{{#str}}satisfactioncycle, local_helpdesk, {{cycle}}{{/str}}</strong> · {{rating}}/5 · {{date}}</p>
+                {{#feedback}}<p class="text-break">{{feedback}}</p>{{/feedback}}
+            </div>
+        {{/ratings}}
+    </div>
+</section>

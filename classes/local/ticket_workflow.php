@@ -223,6 +223,7 @@ final class ticket_workflow {
             $item->set_closedat(0);
         }
         $item->save();
+        satisfaction_cycle::transition($item, $before, $now);
         ticket_history::record($item, $actor, $action, json_encode($previous),
             json_encode(self::snapshot($item)), self::reason($reason));
         (new response([

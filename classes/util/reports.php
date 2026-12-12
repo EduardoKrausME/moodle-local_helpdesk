@@ -72,6 +72,24 @@ class reports {
     }
 
     /**
+     * Install only the new satisfaction report without replacing existing pages.
+     *
+     * @return void
+     */
+    public static function install_satisfaction(): void {
+        global $CFG, $DB;
+        if (self::has_page_access() && !$DB->record_exists_sql(
+                "SELECT p.id FROM {local_kopere_bi_page} p JOIN {local_kopere_bi_cat} c ON c.id = p.cat_id
+                  WHERE c.refkey = :category AND p.refkey = :page",
+                ["category" => "local_helpdesk", "page" => "satisfaction_reports"])) {
+            \local_kopere_bi\install\reports::from_file(
+                $CFG->dirroot . "/local/helpdesk/db/files/page-satisfaction_reports.json", true
+            );
+            self::protect_existing();
+        }
+    }
+
+    /**
      * Verify native BI page authorisation support.
      *
      * @return bool

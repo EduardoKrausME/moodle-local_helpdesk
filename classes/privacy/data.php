@@ -40,6 +40,15 @@ final class data {
      */
     public static function user_tables(): array {
         return [
+            "local_helpdesk_satisfaction" => [
+                "userid" => "privacy:metadata:workflowuser", "ticketid" => "privacy:metadata:ticketid",
+                "cycle" => "privacy:metadata:satisfactioncycle", "rating" => "privacy:metadata:satisfactionrating",
+                "feedback" => "privacy:metadata:content", "categoryid" => "privacy:metadata:categoryid",
+                "departmentid" => "privacy:metadata:departmentid", "teamid" => "privacy:metadata:team_user_teamid",
+                "agentid" => "privacy:metadata:workflowuser", "offeredat" => "privacy:metadata:timestamps",
+                "expiresat" => "privacy:metadata:timestamps", "endedat" => "privacy:metadata:timestamps",
+                "invite" => "privacy:metadata:state", "timecreated" => "privacy:metadata:timestamps",
+            ],
             "local_helpdesk_auto_rule" => [
                 "userid" => "privacy:metadata:workflowuser", "name" => "privacy:metadata:content",
                 "categoryid" => "privacy:metadata:categoryid", "actionvalue" => "privacy:metadata:workflowvalue",
@@ -130,7 +139,8 @@ final class data {
                 return true;
             }
         }
-        return $DB->record_exists("local_helpdesk_auto_rule", ["actiontype" => "agent", "actionvalue" => (string)$userid])
+        return $DB->record_exists("local_helpdesk_satisfaction", ["agentid" => $userid])
+            || $DB->record_exists("local_helpdesk_auto_rule", ["actiontype" => "agent", "actionvalue" => (string)$userid])
             || $DB->record_exists("local_helpdesk_ticket", ["assigneduserid" => $userid])
             || $DB->record_exists("local_helpdesk_ticket_history", ["olduserid" => $userid])
             || $DB->record_exists("local_helpdesk_ticket_history", ["newuserid" => $userid]);
@@ -147,6 +157,16 @@ final class data {
         global $DB;
         $writer = writer::with_context($context);
         $root = [get_string("pluginname", "local_helpdesk")];
+        $surveys = $DB->get_records_select("local_helpdesk_satisfaction", "userid = :owner OR agentid = :agent",
+            ["owner" => $userid, "agent" => $userid], "id");
+        foreach ($surveys as $survey) {
+            if ((int)$survey->userid !== $userid) {
+                unset($survey->userid, $survey->ticketid, $survey->feedback);
+            } else if ((int)$survey->agentid !== $userid) {
+                unset($survey->agentid);
+            }
+            $writer->export_data(array_merge($root, [get_string("satisfaction", "local_helpdesk"), (string)$survey->id]), $survey);
+        }
         $rules = $DB->get_records("local_helpdesk_auto_rule", ["userid" => $userid]);
         foreach ($rules as $record) {
             if ($record->actiontype === "agent" && (int)$record->actionvalue !== $userid) {
@@ -301,6 +321,8 @@ final class data {
                     );
                 }
                 $DB->delete_records("local_helpdesk_response", ["userid" => $userid]);
+                $DB->delete_records("local_helpdesk_satisfaction", ["userid" => $userid]);
+                $DB->set_field("local_helpdesk_satisfaction", "agentid", null, ["agentid" => $userid]);
                 $DB->delete_records("local_helpdesk_canned", ["userid" => $userid]);
                 $DB->delete_records("local_helpdesk_saved_view", ["userid" => $userid]);
                 $DB->delete_records("local_helpdesk_category_user", ["userid" => $userid]);

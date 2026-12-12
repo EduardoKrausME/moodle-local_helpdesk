@@ -477,5 +477,36 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121108, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121109) {
+        $table = new xmldb_table("local_helpdesk_satisfaction");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field("ticketid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("cycle", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("rating", XMLDB_TYPE_INTEGER, "1", null, null);
+        $table->add_field("feedback", XMLDB_TYPE_TEXT, null, null, null);
+        $table->add_field("categoryid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("departmentid", XMLDB_TYPE_INTEGER, "10", null, null);
+        $table->add_field("teamid", XMLDB_TYPE_INTEGER, "10", null, null);
+        $table->add_field("agentid", XMLDB_TYPE_INTEGER, "10", null, null);
+        $table->add_field("offeredat", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("expiresat", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("endedat", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("invite", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("ticket_fk", XMLDB_KEY_FOREIGN, ["ticketid"], "local_helpdesk_ticket", ["id"]);
+        $table->add_key("user_fk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_key("agent_fk", XMLDB_KEY_FOREIGN, ["agentid"], "user", ["id"]);
+        $table->add_index("ticket_cycle", XMLDB_INDEX_UNIQUE, ["ticketid", "cycle"]);
+        $table->add_index("invite_expiry", XMLDB_INDEX_NOTUNIQUE, ["invite", "expiresat"]);
+        $table->add_index("offered", XMLDB_INDEX_NOTUNIQUE, ["offeredat"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        \local_helpdesk\util\reports::install_satisfaction();
+        upgrade_plugin_savepoint(true, 2026121109, "local", "helpdesk");
+    }
+
     return true;
 }

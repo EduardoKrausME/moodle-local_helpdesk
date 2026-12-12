@@ -1,0 +1,160 @@
+{
+    "title": "lang::satisfactionreport::local_helpdesk",
+    "description": "lang::satisfactionreport_desc::local_helpdesk",
+    "capability": "local/helpdesk:reportall",
+    "refkey": "satisfaction_reports",
+    "category": {
+        "title": "lang::pluginname::local_helpdesk",
+        "refkey": "local_helpdesk",
+        "description": ""
+    },
+    "blocks": [
+        {
+            "refkey": "satisfaction_summary",
+            "type": "block-1",
+            "sequence": 1,
+            "elements": [
+                {
+                    "refkey": "satisfaction_summary",
+                    "title": "lang::satisfactionreport::local_helpdesk",
+                    "block_num": 1,
+                    "type": "table",
+                    "theme": "light",
+                    "css": "",
+                    "html_before": "",
+                    "html_after": "",
+                    "commandsql": "SELECT COUNT(*) AS offered, COUNT(rating) AS answered, AVG(rating) AS average, 100.0 * SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(rating), 0) AS csat, 100.0 * COUNT(rating) / NULLIF(COUNT(*), 0) AS participation FROM mdl_local_helpdesk_satisfaction",
+                    "cache": "none",
+                    "reload": "none",
+                    "info": "{\"column\":{\"offered\":{\"key\":\"offered\",\"title\":\"lang::satisfactionoffered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"answered\":{\"key\":\"answered\",\"title\":\"lang::satisfactionanswered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"average\":{\"key\":\"average\",\"title\":\"lang::satisfactionaverage::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"csat\":{\"key\":\"csat\",\"title\":\"lang::satisfactioncsat::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"participation\":{\"key\":\"participation\",\"title\":\"lang::satisfactionparticipation::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"}}}"
+                }
+            ]
+        },
+        {
+            "refkey": "satisfaction_distribution",
+            "type": "block-1",
+            "sequence": 2,
+            "elements": [
+                {
+                    "refkey": "satisfaction_distribution",
+                    "title": "lang::satisfactiondistribution::local_helpdesk",
+                    "block_num": 1,
+                    "type": "table",
+                    "theme": "light",
+                    "css": "",
+                    "html_before": "",
+                    "html_after": "",
+                    "commandsql": "SELECT rating, COUNT(*) AS answered FROM mdl_local_helpdesk_satisfaction WHERE rating IS NOT NULL GROUP BY rating ORDER BY rating",
+                    "cache": "none",
+                    "reload": "none",
+                    "info": "{\"column\":{\"rating\":{\"key\":\"rating\",\"title\":\"lang::satisfactionrating::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"answered\":{\"key\":\"answered\",\"title\":\"lang::satisfactionanswered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"}}}"
+                }
+            ]
+        },
+        {
+            "refkey": "satisfaction_day",
+            "type": "block-1",
+            "sequence": 3,
+            "elements": [
+                {
+                    "refkey": "satisfaction_day",
+                    "title": "lang::satisfactionbyday::local_helpdesk",
+                    "block_num": 1,
+                    "type": "table",
+                    "theme": "light",
+                    "css": "",
+                    "html_before": "",
+                    "html_after": "",
+                    "commandsql": "SELECT FLOOR(offeredat / 86400) * 86400 AS dimension, COUNT(*) AS offered, COUNT(rating) AS answered, AVG(rating) AS average, 100.0 * SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(rating), 0) AS csat, 100.0 * COUNT(rating) / NULLIF(COUNT(*), 0) AS participation FROM mdl_local_helpdesk_satisfaction GROUP BY FLOOR(offeredat / 86400) * 86400 ORDER BY dimension",
+                    "cache": "none",
+                    "reload": "none",
+                    "info": "{\"column\":{\"dimension\":{\"key\":\"dimension\",\"title\":\"lang::satisfactionbyday::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"offered\":{\"key\":\"offered\",\"title\":\"lang::satisfactionoffered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"answered\":{\"key\":\"answered\",\"title\":\"lang::satisfactionanswered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"average\":{\"key\":\"average\",\"title\":\"lang::satisfactionaverage::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"csat\":{\"key\":\"csat\",\"title\":\"lang::satisfactioncsat::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"participation\":{\"key\":\"participation\",\"title\":\"lang::satisfactionparticipation::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"}}}"
+                }
+            ]
+        },
+        {
+            "refkey": "satisfaction_category",
+            "type": "block-1",
+            "sequence": 4,
+            "elements": [
+                {
+                    "refkey": "satisfaction_category",
+                    "title": "lang::satisfactionbycategory::local_helpdesk",
+                    "block_num": 1,
+                    "type": "table",
+                    "theme": "light",
+                    "css": "",
+                    "html_before": "",
+                    "html_after": "",
+                    "commandsql": "SELECT categoryid AS dimension, COUNT(*) AS offered, COUNT(rating) AS answered, AVG(rating) AS average, 100.0 * SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(rating), 0) AS csat, 100.0 * COUNT(rating) / NULLIF(COUNT(*), 0) AS participation FROM mdl_local_helpdesk_satisfaction GROUP BY categoryid ORDER BY dimension",
+                    "cache": "none",
+                    "reload": "none",
+                    "info": "{\"column\":{\"dimension\":{\"key\":\"dimension\",\"title\":\"lang::satisfactiondimension::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"offered\":{\"key\":\"offered\",\"title\":\"lang::satisfactionoffered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"answered\":{\"key\":\"answered\",\"title\":\"lang::satisfactionanswered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"average\":{\"key\":\"average\",\"title\":\"lang::satisfactionaverage::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"csat\":{\"key\":\"csat\",\"title\":\"lang::satisfactioncsat::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"participation\":{\"key\":\"participation\",\"title\":\"lang::satisfactionparticipation::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"}}}"
+                }
+            ]
+        },
+        {
+            "refkey": "satisfaction_department",
+            "type": "block-1",
+            "sequence": 5,
+            "elements": [
+                {
+                    "refkey": "satisfaction_department",
+                    "title": "lang::satisfactionbydepartment::local_helpdesk",
+                    "block_num": 1,
+                    "type": "table",
+                    "theme": "light",
+                    "css": "",
+                    "html_before": "",
+                    "html_after": "",
+                    "commandsql": "SELECT COALESCE(departmentid, 0) AS dimension, COUNT(*) AS offered, COUNT(rating) AS answered, AVG(rating) AS average, 100.0 * SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(rating), 0) AS csat, 100.0 * COUNT(rating) / NULLIF(COUNT(*), 0) AS participation FROM mdl_local_helpdesk_satisfaction GROUP BY COALESCE(departmentid, 0) ORDER BY dimension",
+                    "cache": "none",
+                    "reload": "none",
+                    "info": "{\"column\":{\"dimension\":{\"key\":\"dimension\",\"title\":\"lang::satisfactiondimension::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"offered\":{\"key\":\"offered\",\"title\":\"lang::satisfactionoffered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"answered\":{\"key\":\"answered\",\"title\":\"lang::satisfactionanswered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"average\":{\"key\":\"average\",\"title\":\"lang::satisfactionaverage::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"csat\":{\"key\":\"csat\",\"title\":\"lang::satisfactioncsat::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"participation\":{\"key\":\"participation\",\"title\":\"lang::satisfactionparticipation::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"}}}"
+                }
+            ]
+        },
+        {
+            "refkey": "satisfaction_team",
+            "type": "block-1",
+            "sequence": 6,
+            "elements": [
+                {
+                    "refkey": "satisfaction_team",
+                    "title": "lang::satisfactionbyteam::local_helpdesk",
+                    "block_num": 1,
+                    "type": "table",
+                    "theme": "light",
+                    "css": "",
+                    "html_before": "",
+                    "html_after": "",
+                    "commandsql": "SELECT COALESCE(teamid, 0) AS dimension, COUNT(*) AS offered, COUNT(rating) AS answered, AVG(rating) AS average, 100.0 * SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(rating), 0) AS csat, 100.0 * COUNT(rating) / NULLIF(COUNT(*), 0) AS participation FROM mdl_local_helpdesk_satisfaction GROUP BY COALESCE(teamid, 0) ORDER BY dimension",
+                    "cache": "none",
+                    "reload": "none",
+                    "info": "{\"column\":{\"dimension\":{\"key\":\"dimension\",\"title\":\"lang::satisfactiondimension::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"offered\":{\"key\":\"offered\",\"title\":\"lang::satisfactionoffered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"answered\":{\"key\":\"answered\",\"title\":\"lang::satisfactionanswered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"average\":{\"key\":\"average\",\"title\":\"lang::satisfactionaverage::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"csat\":{\"key\":\"csat\",\"title\":\"lang::satisfactioncsat::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"participation\":{\"key\":\"participation\",\"title\":\"lang::satisfactionparticipation::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"}}}"
+                }
+            ]
+        },
+        {
+            "refkey": "satisfaction_agent",
+            "type": "block-1",
+            "sequence": 7,
+            "elements": [
+                {
+                    "refkey": "satisfaction_agent",
+                    "title": "lang::satisfactionbyagent::local_helpdesk",
+                    "block_num": 1,
+                    "type": "table",
+                    "theme": "light",
+                    "css": "",
+                    "html_before": "",
+                    "html_after": "",
+                    "commandsql": "SELECT COALESCE(agentid, 0) AS dimension, COUNT(*) AS offered, COUNT(rating) AS answered, AVG(rating) AS average, 100.0 * SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(rating), 0) AS csat, 100.0 * COUNT(rating) / NULLIF(COUNT(*), 0) AS participation FROM mdl_local_helpdesk_satisfaction GROUP BY COALESCE(agentid, 0) ORDER BY dimension",
+                    "cache": "none",
+                    "reload": "none",
+                    "info": "{\"column\":{\"dimension\":{\"key\":\"dimension\",\"title\":\"lang::satisfactiondimension::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"offered\":{\"key\":\"offered\",\"title\":\"lang::satisfactionoffered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"answered\":{\"key\":\"answered\",\"title\":\"lang::satisfactionanswered::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"average\":{\"key\":\"average\",\"title\":\"lang::satisfactionaverage::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"csat\":{\"key\":\"csat\",\"title\":\"lang::satisfactioncsat::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"},\"participation\":{\"key\":\"participation\",\"title\":\"lang::satisfactionparticipation::local_helpdesk\",\"type\":\"number\",\"mustache\":\"\"}}}"
+                }
+            ]
+        }
+    ]
+}

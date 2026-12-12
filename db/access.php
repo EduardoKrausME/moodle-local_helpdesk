@@ -63,6 +63,12 @@ $capabilities = [
         "riskbitmask" => RISK_PERSONAL,
         "archetypes" => [],
     ],
+    "local/helpdesk:viewsatisfaction" => [
+        "captype" => "read",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_PERSONAL,
+        "archetypes" => [],
+    ],
     "local/helpdesk:automationmanage" => [
         "captype" => "write",
         "contextlevel" => CONTEXT_SYSTEM,

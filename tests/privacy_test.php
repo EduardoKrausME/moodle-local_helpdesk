@@ -59,6 +59,36 @@ final class privacy_test extends provider_testcase {
     }
 
     /**
+     * The survey is exported for its requester and erased with the ticket.
+     *
+     * @covers \local_helpdesk\local\satisfaction
+     * @covers \local_helpdesk\local\satisfaction_cycle
+     */
+    public function test_satisfaction_privacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config("satisfactionenabled", 1, "local_helpdesk");
+        $owner = $this->getDataGenerator()->create_user();
+        $item = $this->conversation($owner->id);
+        \local_helpdesk\local\ticket_workflow::transition((int)$item->get_id(), ticket::STATUS_RESOLVED);
+        $this->setUser($owner);
+        \local_helpdesk\local\satisfaction::submit((int)$item->get_id(), 1, 5, "My feedback");
+        $offer = $DB->get_record("local_helpdesk_satisfaction", ["ticketid" => $item->get_id()], "*", MUST_EXIST);
+        $context = context_user::instance($owner->id);
+        $approved = new approved_contextlist($owner, "local_helpdesk", [$context->id]);
+        provider::export_user_data($approved);
+        $path = [get_string("pluginname", "local_helpdesk"), get_string("satisfaction", "local_helpdesk"), (string)$offer->id];
+        $export = writer::with_context($context)->get_data($path);
+        $this->assertSame("My feedback", $export->feedback);
+        $this->assertEquals(5, $export->rating);
+        $this->setAdminUser();
+        provider::delete_data_for_user($approved);
+        $this->assertFalse($DB->record_exists("local_helpdesk_satisfaction", ["id" => $offer->id]));
+        $this->assertFalse($DB->record_exists("local_helpdesk_ticket", ["id" => $item->get_id()]));
+    }
+
+    /**
      * Erasing a reply author cancels the whole reply-triggered root without removing another user's ticket or rule.
      *
      * @covers \local_helpdesk\local\automation_dispatcher

@@ -119,6 +119,13 @@ if ($action == "delete") {
     die;
 }
 
+if ($action === "satisfaction" && data_submitted()) {
+    require_sesskey();
+    \local_helpdesk\local\satisfaction::submit((int)$ticket->get_id(), required_param("cycle", PARAM_INT),
+        required_param("rating", PARAM_INT), optional_param("feedback", "", PARAM_RAW_TRIMMED));
+    redirect($ticketurl, get_string("satisfactionthanks", "local_helpdesk"));
+}
+
 if ($action === "claim" && data_submitted()) {
     require_sesskey();
     \local_helpdesk\local\ticket_distribution::claim((int)$ticket->get_id(),

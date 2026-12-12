@@ -128,7 +128,9 @@ Fila transacional por regra e raiz de evento, única por raiz/regra, profundidad
 
 Depende de 05,09–10. Regras evento/condições/ações para criação, respostas públicas e transições; regras simples de categoria/prioridade/encaminhamento. Reutilizar lembrete e fechamento existentes sem duplicação. Ordem determinística, logs sem conteúdo sensível, simulação, idempotência, limite de recursão, locks, execução pós-transação. Aceite: ciclos, duplicatas, retries, regras conflitantes, desativação e preservação do cron legado.
 
-## 12 — Pesquisa de satisfação
+## 12 — Pesquisa de satisfação (implementação autorizada)
+
+Pesquisa opt-in com prazo padrão de 30 dias (1–365), congelado na oferta. Uma linha por ciclo oferecido, inclusive sem resposta, captura categoria, departamento, equipe e responsável na primeira resolução ou encerramento direto. Reabertura invalida a oportunidade anterior sem apagar avaliação; somente uma nova resolução oferece outro ciclo. Não há backfill. Somente o solicitante autenticado responde; consulta individual exige viewsatisfaction e ACL atual e histórica. Convite opcional reservado antes do envio, com garantia de no máximo uma tentativa (uma interrupção pode perder o convite, nunca reenviar automaticamente). Relatório agregado na categoria existente do Kopere BI com reportall, sem comentários e sem identificação do solicitante. Privacy API remove avaliações próprias e anonimiza agente apagado.
 
 Depende de 05. Avaliação 1–5 e comentário opcional após resolução/fechamento, apenas solicitante autorizado; unicidade por chamado/ciclo conforme política explícita de reabertura, prazo e consentimento claros, nenhum envio duplicado. Indicadores e tamanho da amostra no Kopere BI, sem painel operacional separado. Aceite: acesso, duplicação, reabertura, privacidade e agregação correta.
 

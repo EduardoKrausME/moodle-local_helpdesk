@@ -26,6 +26,15 @@ defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
     [
+        "classname" => "\\local_helpdesk\\task\\satisfaction_invites",
+        "blocking" => 0,
+        "minute" => "*",
+        "hour" => "*",
+        "day" => "*",
+        "dayofweek" => "*",
+        "month" => "*",
+    ],
+    [
         "classname" => "\\local_helpdesk\\task\\run_automations",
         "blocking" => 0,
         "minute" => "*",
