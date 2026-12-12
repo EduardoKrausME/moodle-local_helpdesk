@@ -67,7 +67,7 @@ if ($courseid) {
 }
 
 // Status filtering from checkboxes (default: only "open").
-$allowedstatuses = ["open", "closed", "resolved", "progress"];
+$allowedstatuses = ticket::statuses();
 $exportstatuses = optional_param_array("export_status", ["open"], PARAM_ALPHA);
 
 if (!in_array("all", $exportstatuses)) {

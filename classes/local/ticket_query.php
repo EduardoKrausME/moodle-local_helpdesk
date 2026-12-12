@@ -33,6 +33,18 @@ use local_helpdesk\model\ticket;
  */
 final class ticket_query {
     /**
+     * Create a server-side list query without changing the integration contracts.
+     *
+     * @param int $userid Viewer.
+     * @param bool $staff Staff list mode.
+     * @param profile_fields $profiles Native profile data service.
+     * @return ticket_list_query
+     */
+    public static function central(int $userid, bool $staff, profile_fields $profiles): ticket_list_query {
+        return new ticket_list_query($userid, $staff, $profiles);
+    }
+
+    /**
      * Return SQL condition and bound parameters.
      *
      * @param context $context List context.
@@ -93,23 +105,23 @@ final class ticket_query {
      */
     public static function statistics(context $context, int $userid, int $courseid = 0): array {
         global $DB;
-        [$where, $params] = self::condition($context, $userid, true);
+        $acl = new ticket_list_acl($userid);
+        [$where, $params] = $acl->condition("stat", true);
         if ($courseid) {
-            $where .= " AND courseid = :hdcourse";
+            $where .= " AND t.courseid = :hdcourse";
             $params["hdcourse"] = $courseid;
         }
         $counts = ["total" => 0, "by_status" => [], "by_priority" => [], "urgent_open" => 0];
-        $records = $DB->get_recordset_select("local_helpdesk_ticket", $where, $params);
+        $records = $DB->get_recordset_sql("SELECT t.status, t.priority, COUNT(1) AS total
+              FROM {local_helpdesk_ticket} t WHERE {$where} GROUP BY t.status, t.priority", $params);
         foreach ($records as $record) {
-            if (!access::can_manage_ticket(new ticket($record), $context, $userid)) {
-                continue;
-            }
-            $counts["total"]++;
-            $counts["by_status"][$record->status] = ($counts["by_status"][$record->status] ?? 0) + 1;
-            $counts["by_priority"][$record->priority] = ($counts["by_priority"][$record->priority] ?? 0) + 1;
+            $total = (int)$record->total;
+            $counts["total"] += $total;
+            $counts["by_status"][$record->status] = ($counts["by_status"][$record->status] ?? 0) + $total;
+            $counts["by_priority"][$record->priority] = ($counts["by_priority"][$record->priority] ?? 0) + $total;
             if (!in_array($record->status, ["closed", "resolved"], true)
                     && in_array($record->priority, ["urgent", "high"], true)) {
-                $counts["urgent_open"]++;
+                $counts["urgent_open"] += $total;
             }
         }
         $records->close();

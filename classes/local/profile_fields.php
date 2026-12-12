@@ -121,6 +121,73 @@ final class profile_fields {
     }
 
     /**
+     * Whether dropdown facets require data from more than the current page.
+     *
+     * @return bool
+     */
+    public function has_menu(): bool {
+        foreach ($this->fields as $field) {
+            if ($field->datatype === "menu") {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Resolve configured native fields in batches for authorised profile owners.
+     *
+     * @param array $userids Authorised profile owner IDs.
+     * @return void
+     */
+    public function preload(array $userids): void {
+        global $DB;
+        if (!$this->fields) {
+            return;
+        }
+        $ids = array_values(array_diff(array_unique(array_map("intval", $userids)), array_keys($this->values)));
+        $defs = $DB->get_records_list("user_info_field", "id", array_keys($this->fields));
+        if (!$defs) {
+            return;
+        }
+        foreach (array_chunk($ids, 200) as $chunk) {
+            $users = $DB->get_records_list("user", "id", $chunk, "", "id, deleted");
+            [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, "pfu");
+            [$fieldsql, $fieldparams] = $DB->get_in_or_equal(array_keys($defs), SQL_PARAMS_NAMED, "pff");
+            $rows = $DB->get_records_select("user_info_data", "userid {$insql} AND fieldid {$fieldsql}",
+                $params + $fieldparams, "", "id, userid, fieldid, data, dataformat");
+            $byuser = [];
+            foreach ($rows as $row) {
+                $byuser[$row->userid][$row->fieldid] = $row;
+            }
+            foreach ($chunk as $userid) {
+                $this->values[$userid] = [];
+                if (!isset($users[$userid]) || $users[$userid]->deleted) {
+                    continue;
+                }
+                foreach ($defs as $id => $def) {
+                    $record = clone $def;
+                    $data = $byuser[$userid][$id] ?? null;
+                    $record->hasuserdata = (bool)$data;
+                    $record->data = $data->data ?? null;
+                    $record->dataformat = $data->dataformat ?? FORMAT_MOODLE;
+                    $field = profile_get_user_field($record->datatype, (int)$id, $userid, $record);
+                    if (!$field->is_visible() || $field->is_empty()) {
+                        continue;
+                    }
+                    $value = trim(html_entity_decode(strip_tags($field->display_data()), ENT_QUOTES | ENT_HTML5, "UTF-8"));
+                    if ($value !== "") {
+                        $this->values[$userid][$id] = [
+                            "label" => $field->display_name(false), "value" => $value,
+                            "filterkey" => $record->datatype === "menu" ? hash("sha256", $value) : "",
+                        ];
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Ticket owners and authorised support agents can see permitted profile values.
      *
      * @param ticket $ticket Ticket.
@@ -185,7 +252,9 @@ final class profile_fields {
             }
             uasort($options, static fn($a, $b) => strnatcasecmp($a["label"], $b["label"]));
             if ($options || !empty($selected[$id])) {
-                $filters[] = $heading + ["options" => array_values($options)];
+                $missing = !empty($selected[$id]) && !isset($options[$selected[$id]]);
+                $filters[] = $heading + ["options" => array_values($options),
+                    "missing" => $missing, "missingkey" => $missing ? $selected[$id] : ""];
             }
         }
         return $filters;

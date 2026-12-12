@@ -342,5 +342,31 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121103, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121104) {
+        $table = new xmldb_table("local_helpdesk_saved_view");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("name", XMLDB_TYPE_CHAR, "100", null, XMLDB_NOTNULL);
+        $table->add_field("filters", XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("user_fk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        $table = new xmldb_table("local_helpdesk_ticket");
+        foreach ([
+            "course_status" => ["courseid", "status"],
+            "status_created" => ["status", "createdat"],
+            "assigned_status" => ["assigneduserid", "status"],
+        ] as $name => $fields) {
+            $index = new xmldb_index($name, XMLDB_INDEX_NOTUNIQUE, $fields);
+            if (!$dbman->index_exists($table, $index)) {
+                $dbman->add_index($table, $index);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026121104, "local", "helpdesk");
+    }
+
     return true;
 }

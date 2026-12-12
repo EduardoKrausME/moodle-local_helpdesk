@@ -92,7 +92,9 @@ Decisões: os campos operacionais são opcionais e os chamados antigos não rece
 
 Depende de 04. Preservar open/progress/resolved/closed e quatro prioridades, adicionar pending/onhold, responsável opcional e departamento/equipe operacional conforme política de migração. Serviço de transição e transferência, reabertura, timestamps, histórico de responsáveis, motivos e eventos. Não modificar histórico retroativamente; definir regra para lembretes e fechamento dos estados novos sem SLA. Aceite: transições permitidas e negadas, reabertura, cron, notificações e contratos AJAX/MCP, concorrência e migração de registros existentes.
 
-## 06 — Central de chamados
+## 06 — Central de chamados (implementação autorizada)
+
+A central utiliza predicados SQL por contexto real de cada chamado, com as mesmas capacidades nativas da ACL, antes das contagens, das opções de filtro e da paginação. O departamento efetivo é derivado da categoria quando não existe atribuição operacional. As abas não ampliam a autorização. As abas e os filtros operacionais excluem chamados somente de leitura; os filtros de leitura e a aba Todos respeitam a ACL de visualização. Índices de curso/situação, situação/criação e responsável/situação apoiam as consultas. Perfis usam a API nativa com dados carregados em lote; campos de menu exigem resolver os titulares autorizados antes da consulta paginada. Visualizações são privadas, limitadas a 50 por usuário e revalidadas ao carregar. Seleção atua somente sobre os chamados gerenciáveis da página atual, sem executar ações em lote. A exportação existente mantém seu fluxo e contempla os novos estados.
 
 Depende de 04–05. Abas autorizadas todos/meus/não atribuídos/meus departamentos, pesquisa e filtros existentes mais período, departamento, equipe, responsável; visualizações pessoais salvas e seleção múltipla. Paginação e ordenação estáveis no servidor, ACL antes de contagem, consultas parametrizadas, perfil via API nativa com resolução em lote e sem vazamento de opções, preservar filtros na navegação. Aceite: testes de combinação de filtros, paginação, escopo, performance com volume, acessibilidade e mobile.
 

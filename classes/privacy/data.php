@@ -40,6 +40,12 @@ final class data {
      */
     public static function user_tables(): array {
         return [
+            "local_helpdesk_saved_view" => [
+                "userid" => "privacy:metadata:workflowuser",
+                "name" => "privacy:metadata:content",
+                "filters" => "privacy:metadata:viewfilters",
+                "timecreated" => "privacy:metadata:timestamps",
+            ],
             "local_helpdesk_category_user" => [
                 "userid" => "privacy:metadata:category_user_userid",
                 "categoryid" => "privacy:metadata:categoryid",
@@ -115,6 +121,11 @@ final class data {
         global $DB;
         $writer = writer::with_context($context);
         $root = [get_string("pluginname", "local_helpdesk")];
+        $views = $DB->get_records("local_helpdesk_saved_view", ["userid" => $userid]);
+        if ($views) {
+            $writer->export_data(array_merge($root, [get_string("savedviews", "local_helpdesk")]),
+                (object)["views" => array_values($views)]);
+        }
         $memberships = $DB->get_records("local_helpdesk_category_user", ["userid" => $userid]);
         if ($memberships) {
             $writer->export_data(array_merge($root, [get_string("categories", "local_helpdesk")]),
@@ -202,6 +213,7 @@ final class data {
             $fs->delete_area_files($systemid, "local_helpdesk", "response", $record->id);
         }
         $DB->delete_records("local_helpdesk_response", ["userid" => $userid]);
+        $DB->delete_records("local_helpdesk_saved_view", ["userid" => $userid]);
         $DB->delete_records("local_helpdesk_category_user", ["userid" => $userid]);
         $DB->execute("UPDATE {local_helpdesk_ticket} SET departmentid = NULL
             WHERE assigneduserid = :userid AND teamid IS NULL", ["userid" => $userid]);

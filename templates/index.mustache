@@ -64,178 +64,249 @@
 
 }}
 
-<form method="get">
-    <div class="area-finds mb-2">
-        <div class="area-find">
-            <label for="search">{{#str}}findticket, local_helpdesk{{/str}}: </label>
-            <input name="search" id="search" type="text"
-                   value="{{{search}}}"
-                   style="min-width: 380px;">
-        </div>
-    </div>
-    <div class="area-finds mb-2">
-        <div class="area-find">
-            <label for="find_status">{{#str}}ticketstatus, local_helpdesk{{/str}}: </label>
-            <select name="find_status" id="find_status">
-                <option value="{{{empty}}}">{{#str}}ticketstatusnotclosed, local_helpdesk{{/str}}</option>
-                {{#status_options}}
-                    <option value="{{{key}}}" {{selected}}>{{label}}</option>
-                {{/status_options}}
-            </select>
-        </div>
-
-        {{#has_viewall}}
-            <div class="area-find">
-                <label for="find_priority">{{#str}}ticketpriority, local_helpdesk{{/str}}: </label>
-                <select name="find_priority" id="find_priority">
-                    <option value="{{{empty}}}">..:: {{#str}}selectanoptions{{/str}} ::..</option>
-                    {{#priority_options}}
-                        <option value="{{{key}}}" {{selected}}>{{label}}</option>
-                    {{/priority_options}}
-                </select>
-            </div>
-        {{/has_viewall}}
-
-        <div class="area-find">
-            <label for="find_category">{{#str}}ticketcategory, local_helpdesk{{/str}}: </label>
-            <select name="find_category" id="find_category">
-                <option value="{{{empty}}}">..:: {{#str}}selectanoptions{{/str}} ::..</option>
-                {{#category_options}}
-                    <option value="{{{key}}}" {{selected}}>{{label}}</option>
-                {{/category_options}}
-            </select>
-        </div>
-    </div>
-    <div class="area-finds mb-2">
-        <div class="area-find">
-            {{{find_course}}}
-        </div>
-
-        {{#has_user_filter}}
-            <div class="area-find">
-                {{#has_globalmanage}}
-                    {{{find_user}}}
-                {{/has_globalmanage}}
-                {{^has_globalmanage}}
-                    <label for="find_user">{{#str}}finduser, local_helpdesk{{/str}} (ID): </label>
-                    <input type="number" min="1" id="find_user" name="find_user" value="{{find_user_id}}">
-                {{/has_globalmanage}}
-            </div>
-        {{/has_user_filter}}
-        {{#profile_filters}}
-            <div class="area-find">
-                <label for="profile_filter_{{id}}">{{label}}</label>
-                <select name="profile_filter[{{id}}]" id="profile_filter_{{id}}">
-                    <option value="">{{#str}}all{{/str}}</option>
-                    {{#options}}
-                        <option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>
-                    {{/options}}
-                </select>
-            </div>
-        {{/profile_filters}}
-        <input type="submit" value="{{#str}}search{{/str}}">
-    </div>
-</form>
-
-<table class="generaltable">
-    <thead>
-        <tr>
-            <th>&nbsp;</th>
-            <th>{{#str}}fullname{{/str}}</th>
-            {{#profile_headings}}<th scope="col">{{label}}</th>{{/profile_headings}}
-            <th>{{#str}}course{{/str}}</th>
-            <th>{{#str}}ticketsubject, local_helpdesk{{/str}}</th>
-            <th>{{#str}}ticketstatus, local_helpdesk{{/str}}</th>
-            <th>{{#str}}ticketpriority, local_helpdesk{{/str}}</th>
-            <th>{{#str}}ticketcategory, local_helpdesk{{/str}}</th>
-            <th>{{#str}}ticketcreatedat, local_helpdesk{{/str}}</th>
-            {{#has_manage}}
-                <th>&nbsp;</th>
-            {{/has_manage}}
-        </tr>
-    </thead>
-    <tbody>
-        {{#tickets}}
-            <tr onclick="location.href='ticket.php?id={{idkey}}'">
-                <td><img src="{{{user_picture}}}" alt="{{{user_fullname}}}" class="user_picture"></td>
-                <td>{{user_fullname}}</td>
-                {{#profile_columns}}<td>{{value}}</td>{{/profile_columns}}
-                <td>{{course_fullname}}</td>
-                <td>{{subject}}</td>
-                <td>
-                    <span class="badge status-{{status}}">{{status_translated}}</span>
-                </td>
-                <td>
-                    <span class="badge priority-{{priority}}">{{priority_translated}}</span>
-                </td>
-                <td>{{category_translate}}</td>
-                <td>{{createdat}}</td>
-                {{#has_manage}}
-                    <td onclick="event.stopImmediatePropagation()">
-                        {{#can_manage_ticket}}<a href="?action=edit&amp;id={{idkey}}" class="badge badge-success">{{#str}}edit{{/str}}</a>{{/can_manage_ticket}}
-                        {{#has_ticketdelete}}
-                            <a href="{{{delete_url}}}" class="badge badge-danger ml-1">{{#str}}delete{{/str}}</a>
-                        {{/has_ticketdelete}}
-                    </td>
-                {{/has_manage}}
-            </tr>
-        {{/tickets}}
-    </tbody>
-</table>
-
-<div class="control-buttons">
-    {{#can_create}}
-        <a href="?action=add&courseid={{courseid}}"
-           class="btn btn-info text-nowrap">{{#str}}addticket, local_helpdesk{{/str}}</a>
-    {{/can_create}}
-
-    <div style="width: 100%"></div>
+<div id="helpdesk-central">
     {{#has_manage}}
-        <form method="get" action="export.php" class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-            <input type="hidden" name="courseid" value="{{{courseid}}}">
-            <span class="font-weight-bold mr-1">{{#str}}exportstatusfilter, local_helpdesk{{/str}}:</span>
-            <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="open" checked id="export_cb_open"> {{#str}}status_open, local_helpdesk{{/str}}</label>
-            <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="closed" id="export_cb_closed"> {{#str}}status_closed, local_helpdesk{{/str}}</label>
-            <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="resolved" id="export_cb_resolved"> {{#str}}status_resolved, local_helpdesk{{/str}}</label>
-            <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="progress" id="export_cb_progress"> {{#str}}status_progress, local_helpdesk{{/str}}</label>
-            <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="all" id="export_cb_all"> {{#str}}status_all, local_helpdesk{{/str}}</label>
-            <button type="submit" class="btn btn-warning text-nowrap">{{#str}}exporttickets, local_helpdesk{{/str}}</button>
-        </form>
-        <script>
-            (function() {
-                var allCb = document.getElementById('export_cb_all');
-                var statusCbs = ['export_cb_open','export_cb_closed','export_cb_resolved','export_cb_progress'];
-                allCb.addEventListener('change', function() {
-                    var checked = allCb.checked;
-                    statusCbs.forEach(function(id) {
-                        document.getElementById(id).checked = checked;
-                    });
-                });
-                statusCbs.forEach(function(id) {
-                    document.getElementById(id).addEventListener('change', function() {
-                        if (!this.checked) {
-                            allCb.checked = false;
-                        } else {
-                            var allChecked = statusCbs.every(function(cbId) {
-                                return document.getElementById(cbId).checked;
-                            });
-                            allCb.checked = allChecked;
-                        }
-                    });
-                });
-            })();
-        </script>
+        <nav class="mb-3" aria-label="{{#str}}centraltabs, local_helpdesk{{/str}}">
+            <ul class="nav nav-pills flex-wrap">
+                {{#tabs}}
+                    <li class="nav-item">
+                        <a class="nav-link {{#active}}active{{/active}}" href="{{{url}}}" {{#active}}aria-current="page"{{/active}}>
+                            {{label}} <span class="badge badge-light">{{count}}</span>
+                        </a>
+                    </li>
+                {{/tabs}}
+            </ul>
+        </nav>
     {{/has_manage}}
-    {{#has_categorymanage}}
-        <a href="categories.php"
-           class="btn btn-success text-nowrap">{{#str}}categories, local_helpdesk{{/str}}</a>
-    {{/has_categorymanage}}
-    {{#has_siteconfig}}
-        <a href="/admin/settings.php?section=local_helpdesk"
-           target="_blank">
-            <img src="/theme/image.php/boost/local_helpdesk/0/settings"
-                 alt="settings"
-                 style="width: 36px;height: 36px;min-width: 36px;min-height: 36px">
-        </a>
-    {{/has_siteconfig}}
+    <form method="get" action="{{{filterurl}}}" class="mb-3">
+        <input type="hidden" name="filterapplied" value="1">
+        <input type="hidden" name="tab" value="{{tab}}">
+        <div class="form-group">
+            <label for="search">{{#str}}findticket, local_helpdesk{{/str}}</label>
+            <input class="form-control" name="search" id="search" type="search" value="{{search}}" maxlength="255"
+                   placeholder="{{#str}}centralplaceholder, local_helpdesk{{/str}}">
+        </div>
+        <div class="form-row">
+            <div class="form-group col-sm-6 col-lg-4">
+                <label for="find_status">{{#str}}ticketstatus, local_helpdesk{{/str}}</label>
+                <select class="form-control" name="find_status" id="find_status">
+                    <option value="">{{#str}}ticketstatusnotclosed, local_helpdesk{{/str}}</option>
+                    {{#status_options}}<option value="{{key}}" {{selected}}>{{label}}</option>{{/status_options}}
+                </select>
+            </div>
+            {{#has_viewall}}
+            <div class="form-group col-sm-6 col-lg-4">
+                <label for="find_priority">{{#str}}ticketpriority, local_helpdesk{{/str}}</label>
+                <select class="form-control" id="find_priority" name="find_priority">
+                    <option value="">{{#str}}all{{/str}}</option>
+                    {{#priority_options}}<option value="{{key}}" {{selected}}>{{label}}</option>{{/priority_options}}
+                </select>
+            </div>
+            {{/has_viewall}}
+        <div class="form-group col-sm-6 col-lg-4">
+            <label for="find_category">{{#str}}ticketcategory, local_helpdesk{{/str}}</label>
+            <select class="form-control" id="find_category" name="find_category">
+                <option value="0">{{#str}}all{{/str}}</option>
+                {{#find_category_unknown}}<option value="{{find_category_value}}" selected>{{#str}}centralunavailable, local_helpdesk{{/str}}</option>{{/find_category_unknown}}
+                {{#find_category_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/find_category_options}}
+            </select>
+        </div>
+        <div class="form-group col-sm-6 col-lg-4">
+            <label for="courseid">{{#str}}course{{/str}}</label>
+            <select class="form-control" id="courseid" name="courseid">
+                <option value="0">{{#str}}all{{/str}}</option>
+                {{#courseid_unknown}}<option value="{{courseid_value}}" selected>{{#str}}centralunavailable, local_helpdesk{{/str}}</option>{{/courseid_unknown}}
+                {{#courseid_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/courseid_options}}
+            </select>
+        </div>
+            {{#has_viewall}}
+        <div class="form-group col-sm-6 col-lg-4">
+            <label for="find_user">{{#str}}finduser, local_helpdesk{{/str}}</label>
+            <select class="form-control" id="find_user" name="find_user">
+                <option value="0">{{#str}}all{{/str}}</option>
+                {{#find_user_unknown}}<option value="{{find_user_value}}" selected>{{#str}}centralunavailable, local_helpdesk{{/str}}</option>{{/find_user_unknown}}
+                {{#find_user_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/find_user_options}}
+            </select>
+        </div>
+            {{/has_viewall}}
+        {{#has_manage}}
+        <div class="form-group col-sm-6 col-lg-4">
+            <label for="departmentid">{{#str}}department, local_helpdesk{{/str}}</label>
+            <select class="form-control" id="departmentid" name="departmentid">
+                <option value="0">{{#str}}all{{/str}}</option>
+                {{#departmentid_unknown}}<option value="{{departmentid_value}}" selected>{{#str}}centralunavailable, local_helpdesk{{/str}}</option>{{/departmentid_unknown}}
+                {{#departmentid_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/departmentid_options}}
+            </select>
+        </div>
+        {{/has_manage}}
+        {{#has_manage}}
+        <div class="form-group col-sm-6 col-lg-4">
+            <label for="teamid">{{#str}}teamname, local_helpdesk{{/str}}</label>
+            <select class="form-control" id="teamid" name="teamid">
+                <option value="0">{{#str}}all{{/str}}</option>
+                {{#teamid_unknown}}<option value="{{teamid_value}}" selected>{{#str}}centralunavailable, local_helpdesk{{/str}}</option>{{/teamid_unknown}}
+                {{#teamid_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/teamid_options}}
+            </select>
+        </div>
+        {{/has_manage}}
+        {{#has_manage}}
+        <div class="form-group col-sm-6 col-lg-4">
+            <label for="assigneduserid">{{#str}}workflowagent, local_helpdesk{{/str}}</label>
+            <select class="form-control" id="assigneduserid" name="assigneduserid">
+                <option value="0">{{#str}}all{{/str}}</option>
+                {{#assigneduserid_unknown}}<option value="{{assigneduserid_value}}" selected>{{#str}}centralunavailable, local_helpdesk{{/str}}</option>{{/assigneduserid_unknown}}
+                {{#assigneduserid_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/assigneduserid_options}}
+            </select>
+        </div>
+        {{/has_manage}}
+            {{#has_manage}}
+            <div class="form-group col-sm-6 col-lg-4">
+                <label for="assignment">{{#str}}centralassignment, local_helpdesk{{/str}}</label>
+                <select class="form-control" id="assignment" name="assignment">
+                    {{#assignment_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/assignment_options}}
+                </select>
+            </div>
+            {{/has_manage}}
+            {{#dates}}
+                <div class="form-group col-sm-6 col-lg-3">
+                    <label for="{{key}}">{{label}}</label>
+                    <input class="form-control" type="date" name="{{key}}" id="{{key}}" value="{{value}}">
+                </div>
+            {{/dates}}
+            {{#profile_filters}}
+                <div class="form-group col-sm-6 col-lg-4">
+                    <label for="profile_filter_{{id}}">{{label}}</label>
+                    <select class="form-control" name="profile_filter[{{id}}]" id="profile_filter_{{id}}">
+                        <option value="">{{#str}}all{{/str}}</option>
+                        {{#missing}}
+                            <option value="{{missingkey}}" selected>{{#str}}centralunavailable, local_helpdesk{{/str}}</option>
+                        {{/missing}}
+                        {{#options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/options}}
+                    </select>
+                </div>
+            {{/profile_filters}}
+            <div class="form-group col-sm-6 col-lg-4">
+                <label for="sort">{{#str}}centralsort, local_helpdesk{{/str}}</label>
+                <select class="form-control" id="sort" name="sort">
+                    {{#sort_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/sort_options}}
+                </select>
+            </div>
+            <div class="form-group col-sm-6 col-lg-4">
+                <label for="pagesize">{{#str}}centralpagesize, local_helpdesk{{/str}}</label>
+                <select class="form-control" id="pagesize" name="pagesize">
+                    {{#size_options}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/size_options}}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">{{#str}}search{{/str}}</button>
+        <a class="btn btn-secondary" href="{{{reseturl}}}">{{#str}}centralreset, local_helpdesk{{/str}}</a>
+    </form>
+    {{#has_manage}}
+        <details class="mb-3">
+            <summary>{{#str}}savedviews, local_helpdesk{{/str}}</summary>
+            <form method="post" action="{{{filterurl}}}" class="mt-3 mb-3">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="viewaction" value="save">
+                {{#hiddenfilters}}<input type="hidden" name="{{key}}" value="{{value}}">{{/hiddenfilters}}
+                <div class="form-group">
+                    <label for="viewname">{{#str}}viewname, local_helpdesk{{/str}}</label>
+                    <input class="form-control" id="viewname" name="viewname" required maxlength="100">
+                </div>
+                <button type="submit" class="btn btn-secondary">{{#str}}viewsave, local_helpdesk{{/str}}</button>
+            </form>
+            <ul class="list-unstyled">
+                {{#views}}
+                    <li class="d-flex flex-wrap align-items-center mb-2">
+                        <a class="mr-2" href="{{{url}}}">{{name}}</a>
+                        <form method="post" action="{{{filterurl}}}">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <input type="hidden" name="viewaction" value="delete">
+                            <input type="hidden" name="deleteviewid" value="{{id}}">
+                            {{#hiddenfilters}}<input type="hidden" name="{{key}}" value="{{value}}">{{/hiddenfilters}}
+                            <button class="btn btn-sm btn-secondary" type="submit">{{#str}}delete{{/str}}<span class="sr-only"> {{name}}</span></button>
+                        </form>
+                    </li>
+                {{/views}}
+            </ul>
+            {{^views}}<p>{{#str}}viewempty, local_helpdesk{{/str}}</p>{{/views}}
+        </details>
+    {{/has_manage}}
+    <p aria-live="polite">{{resultcount}}</p>
+    {{#has_manage}}
+        <div class="flex-wrap align-items-center mb-2" id="central-selection" hidden>
+            <label class="mr-3 mb-0"><input type="checkbox" id="central-select-all"> {{#str}}centralselectpage, local_helpdesk{{/str}}</label>
+            <span aria-live="polite" class="mr-3">{{#str}}centralselected, local_helpdesk{{/str}}: <span id="central-selected-count">0</span></span>
+            <button type="button" class="btn btn-sm btn-secondary" id="central-clear-selection">{{#str}}centralclear, local_helpdesk{{/str}}</button>
+        </div>
+    {{/has_manage}}
+    <div class="table-responsive">
+        <table class="generaltable">
+            <thead>
+                <tr>
+                    {{#has_manage}}<th scope="col"><span class="sr-only">{{#str}}centralselect, local_helpdesk{{/str}}</span></th>{{/has_manage}}
+                    <th scope="col"><span class="sr-only">{{#str}}user{{/str}}</span></th>
+                    <th scope="col">{{#str}}fullname{{/str}}</th>
+                    {{#profile_headings}}<th scope="col">{{label}}</th>{{/profile_headings}}
+                    <th scope="col">{{#str}}course{{/str}}</th>
+                    <th scope="col">{{#str}}ticketsubject, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}ticketstatus, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}ticketpriority, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}ticketcategory, local_helpdesk{{/str}}</th>
+                    {{#has_manage}}
+                        <th scope="col">{{#str}}department, local_helpdesk{{/str}}</th>
+                        <th scope="col">{{#str}}teamname, local_helpdesk{{/str}}</th>
+                        <th scope="col">{{#str}}workflowagent, local_helpdesk{{/str}}</th>
+                    {{/has_manage}}
+                    <th scope="col">{{#str}}ticketcreatedat, local_helpdesk{{/str}}</th>
+                    {{#has_manage}}<th scope="col">{{#str}}action{{/str}}</th>{{/has_manage}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#tickets}}
+                    <tr>
+                        {{#has_manage}}<td>{{#can_manage_ticket}}
+                            <input class="central-ticket-select" type="checkbox" value="{{id}}" aria-label="{{#str}}centralselect, local_helpdesk{{/str}} #{{idkey}}">
+                        {{/can_manage_ticket}}</td>{{/has_manage}}
+                        <td>{{#user_picture}}<img src="{{{user_picture}}}" alt="" class="user_picture">{{/user_picture}}</td>
+                        <td>{{user_fullname}}</td>
+                        {{#profile_columns}}<td>{{value}}</td>{{/profile_columns}}
+                        <td>{{course_fullname}}</td>
+                        <th scope="row"><a href="{{{ticketurl}}}">{{subject}}</a><div class="small text-muted">#{{idkey}}</div></th>
+                        <td><span class="badge status-{{status}}">{{status_translated}}</span></td>
+                        <td><span class="badge priority-{{priority}}">{{priority_translated}}</span></td>
+                        <td>{{category_translate}}</td>
+                        {{#has_manage}}<td>{{departmentname}}</td><td>{{teamname}}</td><td>{{agentname}}</td>{{/has_manage}}
+                        <td>{{createdat}}</td>
+                        {{#has_manage}}
+                            <td>
+                                {{#can_manage_ticket}}<a href="{{{editurl}}}" class="badge badge-success">{{#str}}edit{{/str}}<span class="sr-only"> #{{idkey}}</span></a>{{/can_manage_ticket}}
+                                {{#has_ticketdelete}}<a href="{{{delete_url}}}" class="badge badge-danger ml-1">{{#str}}delete{{/str}}<span class="sr-only"> #{{idkey}}</span></a>{{/has_ticketdelete}}
+                            </td>
+                        {{/has_manage}}
+                    </tr>
+                {{/tickets}}
+            </tbody>
+        </table>
+    </div>
+    {{^tickets}}<p>{{#str}}centralempty, local_helpdesk{{/str}}</p>{{/tickets}}
+    {{{paging}}}
+    <div class="control-buttons">
+        {{#can_create}}<a href="{{{addurl}}}" class="btn btn-info text-nowrap">{{#str}}addticket, local_helpdesk{{/str}}</a>{{/can_create}}
+        {{#has_manage}}
+            <form method="get" action="export.php" class="d-flex align-items-center flex-wrap">
+                <input type="hidden" name="courseid" value="{{courseid}}">
+                <span class="font-weight-bold mr-1">{{#str}}exportstatusfilter, local_helpdesk{{/str}}:</span>
+                <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="open" checked id="export_cb_open"> {{#str}}status_open, local_helpdesk{{/str}}</label>
+                <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="closed" id="export_cb_closed"> {{#str}}status_closed, local_helpdesk{{/str}}</label>
+                <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="resolved" id="export_cb_resolved"> {{#str}}status_resolved, local_helpdesk{{/str}}</label>
+                <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="progress" id="export_cb_progress"> {{#str}}status_progress, local_helpdesk{{/str}}</label>
+                <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="pending" id="export_cb_pending"> {{#str}}status_pending, local_helpdesk{{/str}}</label>
+                <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="onhold" id="export_cb_onhold"> {{#str}}status_onhold, local_helpdesk{{/str}}</label>
+                <label class="mb-0 mr-2"><input type="checkbox" name="export_status[]" value="all" id="export_cb_all"> {{#str}}status_all, local_helpdesk{{/str}}</label>
+                <button type="submit" class="btn btn-warning text-nowrap">{{#str}}exporttickets, local_helpdesk{{/str}}</button>
+            </form>
+        {{/has_manage}}
+        {{#has_categorymanage}}<a href="categories.php" class="btn btn-success text-nowrap">{{#str}}categories, local_helpdesk{{/str}}</a>{{/has_categorymanage}}
+        {{#has_siteconfig}}<a href="/admin/settings.php?section=local_helpdesk" target="_blank" rel="noopener">{{#str}}settings{{/str}}</a>{{/has_siteconfig}}
+    </div>
 </div>

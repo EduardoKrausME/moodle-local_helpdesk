@@ -59,6 +59,34 @@ final class privacy_test extends provider_testcase {
     }
 
     /**
+     * Private saved views are discovered, exported and deleted in their owner's context.
+     *
+     * @covers \local_helpdesk\local\saved_views
+     */
+    public function test_saved_view_privacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $first = $this->getDataGenerator()->create_user();
+        $second = $this->getDataGenerator()->create_user();
+        $this->setUser($first);
+        $id = \local_helpdesk\local\saved_views::save("Private view", ["search" => "Personal search"]);
+        $this->setUser($second);
+        $other = \local_helpdesk\local\saved_views::save("Other view", []);
+        $context = context_user::instance($first->id);
+        $contexts = provider::get_contexts_for_userid($first->id);
+        $this->assertContains((int)$context->id, array_map("intval", $contexts->get_contextids()));
+        $approved = new approved_contextlist($first, "local_helpdesk", [$context->id]);
+        provider::export_user_data($approved);
+        $path = [get_string("pluginname", "local_helpdesk"), get_string("savedviews", "local_helpdesk")];
+        $export = writer::with_context($context)->get_data($path);
+        $this->assertCount(1, $export->views);
+        $this->assertSame("Private view", $export->views[0]->name);
+        provider::delete_data_for_user($approved);
+        $this->assertFalse($DB->record_exists("local_helpdesk_saved_view", ["id" => $id]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_saved_view", ["id" => $other]));
+    }
+
+    /**
      * User context discovery is not confused with course or system context IDs.
      */
     public function test_context_discovery_and_export(): void {
