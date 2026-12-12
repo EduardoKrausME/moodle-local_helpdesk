@@ -165,6 +165,46 @@ final class mcp_provider_test extends \advanced_testcase {
     }
 
     /**
+     * Combined MCP updates transfer before closure and reopen before a subsequent transfer.
+     *
+     * @covers \local_helpdesk\mcp\write_tool
+     * @covers \local_helpdesk\local\ticket_assignment
+     * @covers \local_helpdesk\local\ticket_workflow
+     */
+    public function test_mcp_transfer_and_close(): void {
+        global $DB, $USER;
+        $this->require_mcp();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $first = $DB->insert_record("local_helpdesk_category", (object)[
+            "name" => "First", "description" => "", "createdat" => time(),
+        ]);
+        $second = $DB->insert_record("local_helpdesk_category", (object)[
+            "name" => "Second", "description" => "", "createdat" => time(),
+        ]);
+        $id = $DB->insert_record("local_helpdesk_ticket", (object)[
+            "idkey" => 202612120001, "userid" => $owner->id, "courseid" => 0, "categoryid" => $first,
+            "subject" => "Transfer", "description" => "Test", "status" => "open", "priority" => "medium",
+            "createdat" => time(), "updatedat" => time(), "answeredat" => 0, "resolvedat" => 0,
+            "closedat" => 0, "remindedat" => 0,
+        ]);
+        $identity = new authenticated_identity((int)$USER->id, "manual", ["read", "write"]);
+        $tool = new write_tool("update_ticket");
+        $arguments = ["ticketid" => $id, "categoryid" => $second, "status" => "closed"];
+        $this->assertTrue($tool->preview($arguments, $identity)["requires_confirmation"]);
+        $result = $tool->execute($arguments, $identity);
+        $this->assertEquals($second, $result["categoryid"]);
+        $this->assertEquals("closed", $result["status"]);
+        $arguments = ["ticketid" => $id, "categoryid" => $first, "status" => "progress", "reason" => "Issue returned"];
+        $this->assertTrue($tool->preview($arguments, $identity)["requires_confirmation"]);
+        $result = $tool->execute($arguments, $identity);
+        $this->assertEquals($first, $result["categoryid"]);
+        $this->assertEquals("progress", $result["status"]);
+        $this->assertEquals(4, $DB->count_records("local_helpdesk_ticket_history", ["ticketid" => $id]));
+    }
+
+    /**
      * Course enrolment does not override an explicit Helpdesk creation prohibition.
      *
      * @covers \local_helpdesk\mcp\write_tool

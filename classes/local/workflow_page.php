@@ -132,6 +132,8 @@ final class workflow_page {
             "categories" => $categories, "teams" => $teamoptions, "categoryid" => $categoryid,
             "teamid" => $teamid, "search" => $search, "noteam" => !$teamid,
             "departmentname" => $department ? $department->name : get_string("departmentnone", "local_helpdesk"),
+            "destinationcategory" => $category->name,
+            "destinationteam" => $teamid ? $teams[$teamid]->name : get_string("workflowunassigned", "local_helpdesk"),
             "agents" => $this->agents($item, $context, $categoryid, $departmentid, $teamid, $search),
             "currentagent" => $current ? $this->name($current) : get_string("workflowunassigned", "local_helpdesk"),
             "currentteam" => $item->get_teamid()

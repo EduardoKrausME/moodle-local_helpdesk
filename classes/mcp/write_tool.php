@@ -282,6 +282,11 @@ final class write_tool extends base_tool {
                         ticket::statuses(), true)) {
                     throw new api_exception('invalid_status', 400);
                 }
+                if ($item->has_closed() && isset($arguments["categoryid"])
+                        && (int)$arguments["categoryid"] !== (int)$item->get_categoryid()
+                        && ($arguments["status"] ?? "") !== ticket::STATUS_PROGRESS) {
+                    throw new api_exception("ticket_closed", 409);
+                }
                 if (isset($arguments["status"])) {
                     try {
                         ticket_workflow::validate($item, $arguments["status"], $identity->userid, $arguments["reason"] ?? "");
@@ -397,6 +402,12 @@ final class write_tool extends base_tool {
                 throw new api_exception("permission_denied", 403);
             }
             $changed = [];
+            $transfer = isset($arguments["categoryid"]) && (int)$fresh->get_categoryid() !== (int)$arguments["categoryid"];
+            $transferfirst = $transfer && ($arguments["status"] ?? "") === ticket::STATUS_CLOSED && !$fresh->has_closed();
+            // A combined update must transfer before closing; reopening a closed ticket must precede transfer.
+            if ($transferfirst) {
+                ticket_assignment::apply($fresh, (int)$arguments["categoryid"], 0, 0, $actor, $arguments["reason"] ?? "");
+            }
             if (isset($arguments["status"])) {
                 try {
                     if (ticket_workflow::apply($fresh, $arguments["status"], $actor, $arguments["reason"] ?? "")) {
@@ -409,8 +420,10 @@ final class write_tool extends base_tool {
             if (isset($arguments["priority"]) && $fresh->change_priority($arguments["priority"], $actor)) {
                 $changed[] = "priority";
             }
-            if (isset($arguments["categoryid"]) && (int)$fresh->get_categoryid() !== (int)$arguments["categoryid"]) {
-                ticket_assignment::apply($fresh, (int)$arguments["categoryid"], 0, 0, $actor, $arguments["reason"] ?? "");
+            if ($transfer) {
+                if (!$transferfirst) {
+                    ticket_assignment::apply($fresh, (int)$arguments["categoryid"], 0, 0, $actor, $arguments["reason"] ?? "");
+                }
                 $changed[] = "categoryid";
             }
             return ["id" => (int)$fresh->get_id(), "idkey" => (int)$fresh->get_idkey(),

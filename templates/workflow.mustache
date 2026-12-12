@@ -65,7 +65,11 @@
             <input type="hidden" name="expected" value="{{expected}}">
             <input type="hidden" name="categoryid" value="{{categoryid}}">
             <input type="hidden" name="teamid" value="{{teamid}}">
-            <p>{{#str}}department, local_helpdesk{{/str}}: {{departmentname}}</p>
+            <dl>
+                <dt>{{#str}}category, local_helpdesk{{/str}}</dt><dd>{{destinationcategory}}</dd>
+                <dt>{{#str}}department, local_helpdesk{{/str}}</dt><dd>{{departmentname}}</dd>
+                <dt>{{#str}}teamname, local_helpdesk{{/str}}</dt><dd>{{destinationteam}}</dd>
+            </dl>
             <p>{{#str}}workflowpreviewhelp, local_helpdesk{{/str}}</p>
             <div class="form-group">
                 <label for="workflow-agent">{{#str}}workflowagent, local_helpdesk{{/str}}</label>
