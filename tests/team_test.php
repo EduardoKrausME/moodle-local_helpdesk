@@ -220,8 +220,13 @@ final class team_test extends advanced_testcase {
         $other = $this->getDataGenerator()->create_user();
         $service->add_members($id, [$user->id, $other->id]);
         $system = context_system::instance();
+        $this->assertTrue($DB->record_exists("local_helpdesk_team_user", ["teamid" => $id, "userid" => $user->id]));
         $contexts = \local_helpdesk\privacy\provider::get_contexts_for_userid($user->id);
-        $this->assertContains($system->id, $contexts->get_contextids());
+        // DML may return context identifiers as numeric strings on supported database drivers.
+        $this->assertContains((int)$system->id, array_map("intval", $contexts->get_contextids()));
+        $nonmember = $this->getDataGenerator()->create_user();
+        $unrelated = \local_helpdesk\privacy\provider::get_contexts_for_userid($nonmember->id);
+        $this->assertNotContains((int)$system->id, array_map("intval", $unrelated->get_contextids()));
         $approved = new \core_privacy\local\request\approved_contextlist($user, "local_helpdesk", [$system->id]);
         \local_helpdesk\privacy\provider::delete_data_for_user($approved);
         $this->assertFalse($DB->record_exists("local_helpdesk_team_user", ["userid" => $user->id]));
