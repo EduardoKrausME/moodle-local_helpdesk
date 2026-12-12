@@ -388,5 +388,41 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121106, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121107) {
+        $table = new xmldb_table("local_helpdesk_canned");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("scope", XMLDB_TYPE_CHAR, "10", null, XMLDB_NOTNULL, null, "personal");
+        $table->add_field("teamid", XMLDB_TYPE_INTEGER, "10");
+        $table->add_field("name", XMLDB_TYPE_CHAR, "100", null, XMLDB_NOTNULL);
+        $table->add_field("body", XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("user_fk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_key("team_fk", XMLDB_KEY_FOREIGN, ["teamid"], "local_helpdesk_team", ["id"]);
+        $table->add_index("scope_owner", XMLDB_INDEX_NOTUNIQUE, ["scope", "userid"]);
+        $table->add_index("scope_team", XMLDB_INDEX_NOTUNIQUE, ["scope", "teamid"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        $table = new xmldb_table("local_helpdesk_bulk");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("token", XMLDB_TYPE_CHAR, "64", null, XMLDB_NOTNULL);
+        $table->add_field("payload", XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field("results", XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL);
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("expiresat", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("user_fk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_index("token_unique", XMLDB_INDEX_UNIQUE, ["token"]);
+        $table->add_index("expiry", XMLDB_INDEX_NOTUNIQUE, ["expiresat"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121107, "local", "helpdesk");
+    }
+
     return true;
 }

@@ -87,6 +87,40 @@ final class privacy_test extends provider_testcase {
     }
 
     /**
+     * Authored templates and temporary batch records are exported and erased for their owner.
+     *
+     * @covers \local_helpdesk\local\canned_responses
+     * @covers \local_helpdesk\local\bulk_preview
+     */
+    public function test_productivity_privacy(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $author = clone $USER;
+        $owner = $this->getDataGenerator()->create_user();
+        $ticket = $this->conversation($owner->id);
+        $id = \local_helpdesk\local\canned_responses::save(0, "personal", 0, "Private reply", "Personal text");
+        $token = \local_helpdesk\local\bulk_preview::create([$ticket->get_id()],
+            \local_helpdesk\local\bulk_operations::normalise("priority", ticket::PRIORITY_HIGH, 0, ""));
+        $batch = \local_helpdesk\local\bulk_preview::get($token);
+        $context = context_user::instance($author->id);
+        $approved = new approved_contextlist($author, "local_helpdesk", [$context->id]);
+        provider::export_user_data($approved);
+        $root = [get_string("pluginname", "local_helpdesk")];
+        $export = writer::with_context($context)->get_data(array_merge($root,
+            [get_string("cannedresponses", "local_helpdesk"), (string)$id]));
+        $this->assertSame("Personal text", $export->body);
+        $export = writer::with_context($context)->get_data(array_merge($root,
+            [get_string("bulkactions", "local_helpdesk"), (string)$batch->id]));
+        $this->assertSame("priority", $export->operation);
+        $this->assertFalse(property_exists($export, "token"));
+        provider::delete_data_for_user($approved);
+        $this->assertFalse($DB->record_exists("local_helpdesk_canned", ["id" => $id]));
+        $this->assertFalse($DB->record_exists("local_helpdesk_bulk", ["id" => $batch->id]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_ticket", ["id" => $ticket->get_id()]));
+    }
+
+    /**
      * Author export includes a private note; requester export does not include another user's note.
      *
      * @covers \local_helpdesk\local\internal_notes

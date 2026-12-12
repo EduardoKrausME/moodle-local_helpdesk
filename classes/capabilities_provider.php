@@ -37,7 +37,7 @@ class capabilities_provider {
         $definitions = [];
         $names = [
             "view", "viewall", "ticketmanage", "categorymanage", "categorydelete", "departmentmanage", "teammanage",
-            "ticketassist", "agentmanage", "reportall", "viewinternalnotes", "addinternalnotes",
+            "ticketassist", "agentmanage", "reportall", "viewinternalnotes", "addinternalnotes", "cannedmanage",
         ];
         foreach ($names as $name) {
             $capability = "local/helpdesk:{$name}";

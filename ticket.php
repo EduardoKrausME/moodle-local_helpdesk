@@ -169,7 +169,8 @@ if ($action === "internalnote" || \local_helpdesk\local\response_visibility::can
 }
 $form = null;
 if (!$ticket->has_closed() && $canreply && $action !== "internalnote") {
-    $form = (new response_controller())->prepare($ticket, $hasticketmanage, $returntoken);
+    $form = (new response_controller())->prepare($ticket, $hasticketmanage, $returntoken,
+        optional_param("cannedid", 0, PARAM_INT));
 }
 $templatecontext = ticket_detail_page::prepare($ticket, $returntoken,
     optional_param("conversationpage", 0, PARAM_INT), optional_param("snapshot", 0, PARAM_INT),
@@ -178,6 +179,14 @@ $templatecontext = ticket_detail_page::prepare($ticket, $returntoken,
 \local_helpdesk\output\page::header();
 if ($form) {
     $templatecontext["responseform"] = $form->render();
+    if ($hasticketmanage) {
+        $templatecontext["cannedsearch"] = optional_param("cannedsearch", "", PARAM_TEXT);
+        $templatecontext["cannedoptions"] = \local_helpdesk\local\canned_responses::options($ticket, $templatecontext["cannedsearch"]);
+        $templatecontext["cannedurl"] = (new moodle_url("/local/helpdesk/canned.php"))->out(true);
+        $templatecontext["showcanned"] = true;
+        $templatecontext["cannedopen"] = $templatecontext["cannedsearch"] !== ""
+            || optional_param("cannedid", 0, PARAM_INT) > 0;
+    }
 }
 if ($noteform) {
     $templatecontext["noteform"] = $noteform->render();

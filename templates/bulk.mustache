@@ -1,0 +1,98 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/bulk
+    Example context (json):
+    {"configuring":true,"url":"/local/helpdesk/bulk.php","returnurl":"/local/helpdesk/index.php","tickets":[]}
+}}
+<div>
+    <h2>{{#str}}bulkactions, local_helpdesk{{/str}}</h2>
+    <p><a href="{{{returnurl}}}">{{#str}}detailback, local_helpdesk{{/str}}</a></p>
+    <p>{{#str}}bulkunavailablecount, local_helpdesk{{/str}}: {{unavailable}}</p>
+    {{#configuring}}
+        {{#hasselection}}
+            <form method="post" action="{{{url}}}">
+                <input type="hidden" name="action" value="preview">
+                <input type="hidden" name="central" value="{{central}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                {{#selectionids}}<input type="hidden" name="tickets[]" value="{{id}}">{{/selectionids}}
+                <ul>{{#tickets}}<li>{{label}}</li>{{/tickets}}</ul>
+                <p>{{#str}}bulkselecthelp, local_helpdesk{{/str}}</p>
+                <label for="bulk-operation">{{#str}}action{{/str}}</label>
+                <select id="bulk-operation" name="operation" class="form-control mb-3">
+                    {{#operations}}<option value="{{key}}">{{label}}</option>{{/operations}}
+                </select>
+                <fieldset class="mb-3">
+                    <legend>{{#str}}bulkvalues, local_helpdesk{{/str}}</legend>
+                    <label for="bulk-status">{{#str}}bulkoperation_status, local_helpdesk{{/str}}</label>
+                    <select id="bulk-status" name="value_status" class="form-control mb-2">
+                        {{#statuses}}<option value="{{key}}">{{label}}</option>{{/statuses}}
+                    </select>
+                    <label for="bulk-priority">{{#str}}bulkoperation_priority, local_helpdesk{{/str}}</label>
+                    <select id="bulk-priority" name="value_priority" class="form-control mb-2">
+                        {{#priorities}}<option value="{{key}}">{{label}}</option>{{/priorities}}
+                    </select>
+                    <label for="bulk-category">{{#str}}bulkoperation_category, local_helpdesk{{/str}}</label>
+                    <select id="bulk-category" name="value_category" class="form-control mb-2">
+                        <option value="0">{{#str}}choosedots{{/str}}</option>
+                        {{#categories}}<option value="{{id}}">{{name}} (#{{id}})</option>{{/categories}}
+                    </select>
+                    <label for="bulk-department">{{#str}}bulkoperation_department, local_helpdesk{{/str}}</label>
+                    <select id="bulk-department" name="value_department" class="form-control mb-2">
+                        <option value="0">{{#str}}choosedots{{/str}}</option>
+                        {{#departments}}<option value="{{id}}">{{name}} (#{{id}})</option>{{/departments}}
+                    </select>
+                    <label for="bulk-destination">{{#str}}bulkdepartmentcategory, local_helpdesk{{/str}}</label>
+                    <select id="bulk-destination" name="destinationcategory" class="form-control mb-2">
+                        <option value="0">{{#str}}choosedots{{/str}}</option>
+                        {{#categories}}<option value="{{id}}">{{name}} (#{{id}})</option>{{/categories}}
+                    </select>
+                    <label for="bulk-team">{{#str}}bulkoperation_team, local_helpdesk{{/str}}</label>
+                    <select id="bulk-team" name="value_team" class="form-control mb-2">
+                        <option value="0">{{#str}}workflowunassigned, local_helpdesk{{/str}}</option>
+                        {{#teams}}<option value="{{id}}">{{name}} (#{{id}})</option>{{/teams}}
+                    </select>
+                    <label for="bulk-agent">{{#str}}bulkoperation_agent, local_helpdesk{{/str}}</label>
+                    <select id="bulk-agent" name="value_agent" class="form-control mb-2">
+                        <option value="0">{{#str}}workflowunassigned, local_helpdesk{{/str}}</option>
+                        {{#agents}}<option value="{{id}}">{{name}} (#{{id}})</option>{{/agents}}
+                    </select>
+                </fieldset>
+                <label for="bulk-reason">{{#str}}bulkwhy, local_helpdesk{{/str}}</label>
+                <textarea id="bulk-reason" name="reason" maxlength="1000" class="form-control mb-3"></textarea>
+                <button type="submit" class="btn btn-primary">{{#str}}bulkpreview, local_helpdesk{{/str}}</button>
+            </form>
+        {{/hasselection}}
+    {{/configuring}}
+    {{#reviewing}}
+        <h3>{{#str}}bulkpreview, local_helpdesk{{/str}}</h3>
+        <p>{{operationlabel}}: {{value}}{{#destinationcategory}} / {{#str}}ticketcategory, local_helpdesk{{/str}} #{{destinationcategory}}{{/destinationcategory}}</p>
+        <p>{{reason}}</p>
+        <p>{{#str}}bulkpending, local_helpdesk{{/str}}: {{pending}}</p>
+        <div class="table-responsive"><table class="generaltable">
+            <thead><tr><th scope="col">{{#str}}tickets, local_helpdesk{{/str}}</th><th scope="col">{{#str}}status{{/str}}</th></tr></thead>
+            <tbody>{{#rows}}<tr><th scope="row">{{label}}</th><td>{{outcome}}</td></tr>{{/rows}}</tbody>
+        </table></div>
+        {{#canconfirm}}
+            <form method="post" action="{{{url}}}">
+                <input type="hidden" name="action" value="execute"><input type="hidden" name="token" value="{{token}}">
+                <input type="hidden" name="central" value="{{central}}"><input type="hidden" name="sesskey" value="{{sesskey}}">
+                <button type="submit" class="btn btn-primary">{{#str}}bulkconfirm, local_helpdesk{{/str}}</button>
+            </form>
+        {{/canconfirm}}
+    {{/reviewing}}
+</div>

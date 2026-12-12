@@ -54,9 +54,10 @@ class response_controller {
      * @param ticket $ticket Ticket.
      * @param bool $hasticketmanage Management permission.
      * @param string $returntoken Central navigation state.
+     * @param int $cannedid Selected response template, for a fresh draft only.
      * @return response_form
      */
-    public function prepare(ticket $ticket, bool $hasticketmanage, string $returntoken = ""): response_form {
+    public function prepare(ticket $ticket, bool $hasticketmanage, string $returntoken = "", int $cannedid = 0): response_form {
         global $USER;
 
         $context = $ticket->get_courseid()
@@ -94,11 +95,16 @@ class response_controller {
 
             redirect($returnurl);
         } else {
-            $form->set_data([
+            $defaults = [
                 "id" => $ticket->get_idkey(),
                 "idkey" => $ticket->get_idkey(),
                 "central" => $returntoken,
-            ]);
+            ];
+            if ($cannedid && !data_submitted()) {
+                $defaults["message"] = ["text" => \local_helpdesk\local\canned_responses::draft($ticket, $cannedid),
+                    "format" => FORMAT_HTML];
+            }
+            $form->set_data($defaults);
         }
 
         return $form;

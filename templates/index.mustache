@@ -233,6 +233,15 @@
     {{/has_manage}}
     <p aria-live="polite">{{resultcount}}</p>
     {{#has_manage}}
+        <form method="post" action="{{{bulkurl}}}" id="helpdesk-bulk-form" class="mb-2">
+            <input type="hidden" name="action" value="configure">
+            <input type="hidden" name="central" value="{{bulkcentral}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-primary">{{#str}}bulkactions, local_helpdesk{{/str}}</button>
+            <a class="btn btn-secondary" href="{{{cannedurl}}}">{{#str}}cannedresponses, local_helpdesk{{/str}}</a>
+        </form>
+    {{/has_manage}}
+    {{#has_manage}}
         <div class="flex-wrap align-items-center mb-2" id="central-selection" hidden>
             <label class="mr-3 mb-0"><input type="checkbox" id="central-select-all"> {{#str}}centralselectpage, local_helpdesk{{/str}}</label>
             <span aria-live="polite" class="mr-3">{{#str}}centralselected, local_helpdesk{{/str}}: <span id="central-selected-count">0</span></span>
@@ -265,7 +274,7 @@
                 {{#tickets}}
                     <tr>
                         {{#has_manage}}<td>{{#can_manage_ticket}}
-                            <input class="central-ticket-select" type="checkbox" value="{{id}}" aria-label="{{#str}}centralselect, local_helpdesk{{/str}} #{{idkey}}">
+                            <input class="central-ticket-select" type="checkbox" name="tickets[]" form="helpdesk-bulk-form" value="{{id}}" aria-label="{{#str}}centralselect, local_helpdesk{{/str}} #{{idkey}}">
                         {{/can_manage_ticket}}</td>{{/has_manage}}
                         <td>{{#user_picture}}<img src="{{{user_picture}}}" alt="" class="user_picture">{{/user_picture}}</td>
                         <td>{{user_fullname}}</td>

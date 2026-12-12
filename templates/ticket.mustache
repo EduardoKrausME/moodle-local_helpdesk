@@ -98,6 +98,32 @@
                 <div class="mb-3"><a class="btn btn-secondary btn-sm" href="{{{newerurl}}}">{{#str}}detailnewer, local_helpdesk{{/str}}</a>
                     <a class="btn btn-link" href="{{{ticketurl}}}">{{#str}}detaillatest, local_helpdesk{{/str}}</a></div>
             {{/hasnewer}}
+            {{#showcanned}}
+                <details id="helpdesk-canned-picker" class="card mb-3" {{#cannedopen}}open{{/cannedopen}}>
+                    <summary class="card-header">{{#str}}cannedresponses, local_helpdesk{{/str}}</summary>
+                    <div class="card-body">
+                        <p>{{#str}}cannedreview, local_helpdesk{{/str}}</p>
+                        <form method="get" action="{{{ticketurl}}}" class="mb-2">
+                            <input type="hidden" name="id" value="{{idkey}}">
+                            <input type="hidden" name="central" value="{{central}}">
+                            <label for="cannedsearch">{{#str}}search{{/str}}</label>
+                            <input type="search" name="cannedsearch" id="cannedsearch" class="form-control" value="{{cannedsearch}}">
+                            <button type="submit" class="btn btn-secondary mt-2">{{#str}}search{{/str}}</button>
+                        </form>
+                        <form method="get" action="{{{ticketurl}}}" class="mb-2">
+                            <input type="hidden" name="id" value="{{idkey}}">
+                            <input type="hidden" name="central" value="{{central}}">
+                            <label for="cannedid">{{#str}}cannedresponses, local_helpdesk{{/str}}</label>
+                            <select id="cannedid" name="cannedid" class="form-control" required>
+                                <option value="">{{#str}}choosedots{{/str}}</option>
+                                {{#cannedoptions}}<option value="{{id}}">{{name}}</option>{{/cannedoptions}}
+                            </select>
+                            <button type="submit" class="btn btn-secondary mt-2">{{#str}}cannedload, local_helpdesk{{/str}}</button>
+                        </form>
+                        <a href="{{{cannedurl}}}">{{#str}}cannedmanage, local_helpdesk{{/str}}</a>
+                    </div>
+                </details>
+            {{/showcanned}}
             {{#responseform}}
                 <section class="card helpdesk-response-editor" aria-labelledby="helpdesk-reply-title">
                     <div class="card-header"><h3 id="helpdesk-reply-title">{{#str}}replytoticket, local_helpdesk{{/str}}</h3></div>

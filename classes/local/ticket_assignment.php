@@ -133,16 +133,7 @@ final class ticket_assignment {
         if ($before === $after && $olduser === $userid) {
             return false;
         }
-        if ($item->has_closed() && ($categoryid !== (int)$item->get_categoryid() || $teamid || $userid)) {
-            throw new moodle_exception("workflowclosed", "local_helpdesk");
-        }
-        self::validate($item, $categoryid, $departmentid, $teamid, $userid);
-        if ($teamid && $userid && in_array($item->get_status(), distribution_candidates::active_statuses(), true)) {
-            $limit = (int)$DB->get_field("local_helpdesk_team", "distributionlimit", ["id" => $teamid], MUST_EXIST);
-            if ($limit && distribution_candidates::workload($userid, (int)$item->get_id()) >= $limit) {
-                throw new moodle_exception("distributioncapacity", "local_helpdesk");
-            }
-        }
+        self::validate_destination($item, $categoryid, $teamid, $userid);
         $DB->update_record("local_helpdesk_ticket", (object)[
             "id" => $item->get_id(), "categoryid" => $categoryid, "departmentid" => $after["departmentid"] ?: null,
             "teamid" => $teamid ?: null, "assigneduserid" => $userid ?: null,
@@ -160,6 +151,51 @@ final class ticket_assignment {
             ]))->save($item);
         }
         return true;
+    }
+
+    /**
+     * Preview a destination with the same validation used at persistence.
+     *
+     * @param ticket $item Ticket.
+     * @param int $categoryid Category.
+     * @param int $teamid Team.
+     * @param int $userid Agent.
+     * @param int $actor Acting user.
+     * @return void
+     */
+    public static function check_destination(ticket $item, int $categoryid, int $teamid, int $userid, int $actor): void {
+        access::require_manage_ticket($item, $categoryid, $actor);
+        self::validate_destination($item, $categoryid, $teamid, $userid);
+    }
+
+    /**
+     * Validate a destination for an already authorised operation.
+     *
+     * @param ticket $item Ticket.
+     * @param int $categoryid Category.
+     * @param int $teamid Team.
+     * @param int $userid Agent.
+     * @return void
+     */
+    private static function validate_destination(ticket $item, int $categoryid, int $teamid, int $userid): void {
+        global $DB;
+        $category = $DB->get_record("local_helpdesk_category", ["id" => $categoryid], "*", MUST_EXIST);
+        $departmentid = (int)$category->departmentid;
+        if ($categoryid === (int)$item->get_categoryid() && $teamid === $item->get_teamid()
+                && $userid === $item->get_assigneduserid()
+                && (($teamid || $userid) ? $departmentid : 0) === $item->get_departmentid()) {
+            return;
+        }
+        if ($item->has_closed() && ($categoryid !== (int)$item->get_categoryid() || $teamid || $userid)) {
+            throw new moodle_exception("workflowclosed", "local_helpdesk");
+        }
+        self::validate($item, $categoryid, $departmentid, $teamid, $userid);
+        if ($teamid && $userid && in_array($item->get_status(), distribution_candidates::active_statuses(), true)) {
+            $limit = (int)$DB->get_field("local_helpdesk_team", "distributionlimit", ["id" => $teamid], MUST_EXIST);
+            if ($limit && distribution_candidates::workload($userid, (int)$item->get_id()) >= $limit) {
+                throw new moodle_exception("distributioncapacity", "local_helpdesk");
+            }
+        }
     }
 
     /**

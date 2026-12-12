@@ -40,6 +40,17 @@ final class data {
      */
     public static function user_tables(): array {
         return [
+            "local_helpdesk_canned" => [
+                "userid" => "privacy:metadata:workflowuser", "scope" => "privacy:metadata:state",
+                "teamid" => "privacy:metadata:team_user_teamid", "name" => "privacy:metadata:content",
+                "body" => "privacy:metadata:content", "timecreated" => "privacy:metadata:timestamps",
+                "timemodified" => "privacy:metadata:timestamps",
+            ],
+            "local_helpdesk_bulk" => [
+                "userid" => "privacy:metadata:workflowuser", "token" => "privacy:metadata:bulktoken",
+                "payload" => "privacy:metadata:content", "results" => "privacy:metadata:state",
+                "timecreated" => "privacy:metadata:timestamps", "expiresat" => "privacy:metadata:timestamps",
+            ],
             "local_helpdesk_saved_view" => [
                 "userid" => "privacy:metadata:workflowuser",
                 "name" => "privacy:metadata:content",
@@ -121,6 +132,20 @@ final class data {
         global $DB;
         $writer = writer::with_context($context);
         $root = [get_string("pluginname", "local_helpdesk")];
+        $canned = $DB->get_records("local_helpdesk_canned", ["userid" => $userid]);
+        foreach ($canned as $record) {
+            $writer->export_data(array_merge($root, [get_string("cannedresponses", "local_helpdesk"), (string)$record->id]),
+                $record);
+        }
+        $batches = $DB->get_records("local_helpdesk_bulk", ["userid" => $userid]);
+        foreach ($batches as $batch) {
+            // Do not export reusable confirmation tokens or other users' ticket identifiers.
+            $payload = json_decode($batch->payload, true);
+            $writer->export_data(array_merge($root, [get_string("bulkactions", "local_helpdesk"), (string)$batch->id]),
+                (object)["operation" => $payload["plan"]["operation"], "timecreated" => $batch->timecreated,
+                    "expiresat" => $batch->expiresat, "reason" => $payload["plan"]["reason"],
+                    "outcomes" => array_values(json_decode($batch->results, true))]);
+        }
         $views = $DB->get_records("local_helpdesk_saved_view", ["userid" => $userid]);
         if ($views) {
             $writer->export_data(array_merge($root, [get_string("savedviews", "local_helpdesk")]),
@@ -198,6 +223,7 @@ final class data {
      */
     public static function delete_user(int $userid): void {
         global $DB;
+        \local_helpdesk\local\bulk_preview::delete_user($userid);
         $tickets = $DB->get_records("local_helpdesk_ticket", ["userid" => $userid], "id", "id");
         foreach ($tickets as $record) {
             // Deleting an owned conversation also removes its child responses and files.
@@ -215,6 +241,7 @@ final class data {
             $fs->delete_area_files($systemid, "local_helpdesk", "response", $record->id);
         }
         $DB->delete_records("local_helpdesk_response", ["userid" => $userid]);
+        $DB->delete_records("local_helpdesk_canned", ["userid" => $userid]);
         $DB->delete_records("local_helpdesk_saved_view", ["userid" => $userid]);
         $DB->delete_records("local_helpdesk_category_user", ["userid" => $userid]);
         $DB->execute("UPDATE {local_helpdesk_ticket} SET departmentid = NULL

@@ -1,0 +1,47 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/canned-responses
+    Example context (json):
+    {"listing":true,"url":"/local/helpdesk/canned.php","newurl":"/local/helpdesk/canned.php?action=edit","centralurl":"/local/helpdesk/index.php","records":[]}
+}}
+<div>
+    <h2>{{#str}}cannedresponses, local_helpdesk{{/str}}</h2>
+    <p><a href="{{{centralurl}}}">{{#str}}detailback, local_helpdesk{{/str}}</a></p>
+    {{#listing}}
+        <p><a class="btn btn-primary" href="{{{newurl}}}">{{#str}}cannednew, local_helpdesk{{/str}}</a></p>
+        <form method="get" action="{{{url}}}" class="mb-3">
+            <label for="canned-search">{{#str}}search{{/str}}</label>
+            <input id="canned-search" type="search" class="form-control" name="search" value="{{search}}">
+            <button class="btn btn-secondary mt-2" type="submit">{{#str}}search{{/str}}</button>
+        </form>
+        <div class="table-responsive"><table class="generaltable">
+            <thead><tr><th scope="col">{{#str}}cannedname, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}cannedscope, local_helpdesk{{/str}}</th><th scope="col">{{#str}}action{{/str}}</th></tr></thead>
+            <tbody>{{#records}}<tr><th scope="row">{{name}}</th><td>{{scope}}</td><td>
+                <a href="{{{editurl}}}">{{#str}}edit{{/str}}<span class="sr-only"> {{name}}</span></a>
+                <form method="post" action="{{{url}}}" class="d-inline">
+                    <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{id}}">
+                    <input type="hidden" name="expected" value="{{expected}}"><input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <button type="submit" class="btn btn-secondary btn-sm">{{#str}}delete{{/str}}<span class="sr-only"> {{name}}</span></button>
+                </form>
+            </td></tr>{{/records}}</tbody>
+        </table></div>
+        {{{paging}}}
+    {{/listing}}
+    {{{form}}}
+</div>

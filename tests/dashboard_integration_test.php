@@ -98,6 +98,7 @@ final class dashboard_integration_test extends advanced_testcase {
             "local/helpdesk:reportall",
             "local/helpdesk:viewinternalnotes",
             "local/helpdesk:addinternalnotes",
+            "local/helpdesk:cannedmanage",
         ], array_keys($definitions));
     }
 }

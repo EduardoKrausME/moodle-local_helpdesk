@@ -116,7 +116,9 @@ Política por equipe, manual por padrão, com limite zero ilimitado e cursor cir
 
 Depende de 04–05. Atribuição manual, assumir chamado e opcional round-robin/menor carga por equipe/categoria. Elegibilidade por membro ativo, capacidade e escopo; locks e transação para concorrência, revalidar antes da escrita, registrar motivo e ator. Sem atribuição automática retroativa. Aceite: concorrência de duas atribuições, nenhuma pessoa elegível, usuário suspenso, transferência e rollback.
 
-## 10 — Produtividade
+## 10 — Produtividade (implementação autorizada)
+
+Respostas prontas em texto simples, pessoais, por equipe ativa ou globais. Compartilhamento requer cannedmanage e escopo de supervisão/gestão; a inserção em novo rascunho usa variáveis de lista fechada e escape HTML, sem envio. Lotes de até 100 registros têm prévia vinculada ao usuário, assinatura de cada chamado, confirmação POST e resultados transacionais independentes. Transferência departamental exige categoria de destino; mudanças de categoria/equipe limpam vínculos incompatíveis conforme o fluxo existente. Tokens expiram em 24 horas; tarefa de retenção remove lotes expirados. A Privacy API elimina os modelos de autoria do usuário, inclusive compartilhados, e as confirmações temporárias sob lock. Não há automações de resposta.
 
 Depende de 06–09. Respostas prontas pessoais/equipe/global, variáveis permitidas e sanitizadas, revisão humana. Ações em lote de status, prioridade, categoria, departamento, equipe e responsável, com confirmação, autorização por chamado, resultado individual e prevenção de reenvio. Aceite: lote misto, falha parcial, escopo, XSS, substituição segura de variáveis, sem envio automático.
 

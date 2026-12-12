@@ -100,6 +100,9 @@ final class ticket_list_page {
             "has_siteconfig" => has_capability("moodle/site:config", $context),
             "courseid" => $filters["courseid"], "search" => $filters["search"], "tab" => $filters["tab"],
             "tabs" => $tabs, "views" => $views, "hiddenfilters" => $hidden, "sesskey" => sesskey(),
+            "bulkurl" => (new moodle_url("/local/helpdesk/bulk.php"))->out(true),
+            "bulkcentral" => central_return::encode($filters, $result["page"]),
+            "cannedurl" => (new moodle_url("/local/helpdesk/canned.php"))->out(true),
             "filterurl" => (new moodle_url("/local/helpdesk/index.php"))->out(true),
             "addurl" => (new moodle_url("/local/helpdesk/index.php", [
                 "action" => "add", "courseid" => $filters["courseid"],

@@ -60,6 +60,13 @@ class menu {
                 "icon" => "confirmation_number",
             ],
         ] : [];
+        if ($canmanage || $canscoped) {
+            $children[] = [
+                "title" => get_string("cannedresponses", "local_helpdesk"),
+                "url" => new moodle_url("/local/helpdesk/canned.php"),
+                "icon" => "description",
+            ];
+        }
         if ($canview && has_capability("moodle/site:config", $context)) {
             $children[] = [
                 "title" => get_string("categories", "local_helpdesk"),
