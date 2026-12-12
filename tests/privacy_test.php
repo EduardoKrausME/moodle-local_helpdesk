@@ -1,0 +1,105 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Privacy data regression tests.
+ *
+ * @package   local_helpdesk
+ * @copyright 2025 Eduardo Kraus {@link https://eduardokraus.com}
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_helpdesk;
+
+use core_privacy\tests\provider_testcase;
+use context_system;
+use context_user;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\writer;
+use local_helpdesk\model\category;
+use local_helpdesk\model\ticket;
+use local_helpdesk\privacy\provider;
+
+/**
+ * Verify personal data export, context discovery and deletion.
+ *
+ * @covers \local_helpdesk\privacy\provider
+ * @covers \local_helpdesk\privacy\data
+ */
+final class privacy_test extends provider_testcase {
+    /**
+     * Create an owned conversation.
+     *
+     * @param int $userid User ID.
+     * @return ticket
+     */
+    private function conversation(int $userid): ticket {
+        $category = new category(["name" => "Privacy", "description" => "", "createdat" => time()]);
+        $category->save();
+        $ticket = new ticket([
+            "userid" => $userid, "categoryid" => $category->get_id(), "subject" => "Private subject",
+            "description" => "Private content", "status" => ticket::STATUS_OPEN, "priority" => ticket::PRIORITY_MEDIUM,
+            "createdat" => time(), "updatedat" => time(),
+        ]);
+        $ticket->save();
+        return $ticket;
+    }
+
+    /**
+     * User context discovery is not confused with course or system context IDs.
+     */
+    public function test_context_discovery_and_export(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $ticket = $this->conversation($owner->id);
+        $context = context_user::instance($owner->id);
+        $contexts = provider::get_contexts_for_userid($owner->id);
+        $this->assertEquals([(int)$context->id], array_values(array_map("intval", $contexts->get_contextids())));
+        $this->assertEmpty(provider::get_contexts_for_userid($other->id)->get_contextids());
+        $approved = new approved_contextlist($owner, "local_helpdesk", [$context->id]);
+        provider::export_user_data($approved);
+        $path = [get_string("pluginname", "local_helpdesk"), get_string("tickets", "local_helpdesk"),
+            (string)$ticket->get_id()];
+        $export = writer::with_context($context)->get_data($path);
+        $this->assertEquals("Private subject", $export->subject);
+        $this->assertEquals("Private content", $export->description);
+    }
+
+    /**
+     * Approved deletion removes owned tickets and attachments, not another conversation.
+     */
+    public function test_delete_owned_conversation_and_files(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $mine = $this->conversation($owner->id);
+        $theirs = $this->conversation($other->id);
+        $fs = get_file_storage();
+        $fs->create_file_from_string([
+            "contextid" => context_system::instance()->id, "component" => "local_helpdesk",
+            "filearea" => "ticket", "itemid" => $mine->get_id(), "filepath" => "/", "filename" => "private.txt",
+        ], "private data");
+        $context = context_user::instance($owner->id);
+        provider::delete_data_for_user(new approved_contextlist($owner, "local_helpdesk", [$context->id]));
+        $this->assertFalse($DB->record_exists("local_helpdesk_ticket", ["id" => $mine->get_id()]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_ticket", ["id" => $theirs->get_id()]));
+        $this->assertEmpty($fs->get_area_files(context_system::instance()->id, "local_helpdesk", "ticket", $mine->get_id()));
+    }
+}

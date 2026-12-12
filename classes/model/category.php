@@ -148,7 +148,7 @@ class category {
      * @throws \dml_exception
      */
     public function get_role_id() {
-        global $DB, $USER;
+        global $DB;
 
         $rolename = get_string("pluginname", "local_helpdesk");
         $roledescription = get_string("category_role_description", "local_helpdesk");
@@ -162,24 +162,11 @@ class category {
         $roleid = create_role($rolename, "helpdesk", $roledescription, $rolearchetype);
         set_role_contextlevels($roleid, [CONTEXT_SYSTEM]);
 
-        $capabilities = [
-            "contextid" => context_system::instance()->id,
-            "roleid" => $roleid,
-            "capability" => "local/helpdesk:ticketmanage",
-            "permission" => 1,
-            "timemodified" => time(),
-            "modifierid" => $USER->id,
-        ];
-        $DB->insert_record("role_capabilities", $capabilities);
-        $capabilities = [
-            "contextid" => context_system::instance()->id,
-            "roleid" => $roleid,
-            "capability" => "local/kopere_dashboard:view",
-            "permission" => 1,
-            "timemodified" => time(),
-            "modifierid" => $USER->id,
-        ];
-        $DB->insert_record("role_capabilities", $capabilities);
+        $context = context_system::instance();
+        assign_capability("local/helpdesk:ticketmanage", CAP_ALLOW, $roleid, $context->id);
+        if (get_capability_info("local/kopere_dashboard:view")) {
+            assign_capability("local/kopere_dashboard:view", CAP_ALLOW, $roleid, $context->id);
+        }
 
         return $roleid;
     }

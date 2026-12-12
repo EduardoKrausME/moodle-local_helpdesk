@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Privacy Subsystem implementation for local_helpdesk.
+ * Privacy subsystem implementation for Helpdesk.
  *
  * @package   local_helpdesk
  * @copyright 2025 Eduardo Kraus {@link https://eduardokraus.com}
@@ -25,23 +25,17 @@
 namespace local_helpdesk\privacy;
 
 use context;
+use context_system;
+use context_user;
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
-use core_privacy\local\request\helper;
-use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
-use context_user;
-use stdClass;
-use tool_dataprivacy\api;
-use tool_dataprivacy\local\helper as tool_helper;
 
 /**
- * phpcs:disable Universal.OOStructures.AlphabeticExtendsImplements.ImplementsWrongOrder
- *
- * The local_helpdesk store data.
+ * Helpdesk privacy data in user contexts and organisational membership in the system context.
  */
 class provider implements
     \core_privacy\local\metadata\provider,
@@ -49,31 +43,15 @@ class provider implements
     \core_privacy\local\request\plugin\provider {
 
     /**
-     * Returns metadata.
+     * Describe stored personal data, file storage and optional processors.
      *
-     * @param collection $collection The initialised collection to add items to.
-     *
-     * @return collection A listing of user data stored through this system.
+     * @param collection $collection Metadata collection.
+     * @return collection
      */
     public static function get_metadata(collection $collection): collection {
-        $collection->add_database_table("local_helpdesk_category_user",
-            [
-                "userid" => "privacy:metadata:category_user_userid",
-            ],
-            "privacy:metadata:local_helpdesk_category_user"
-        );
-        $collection->add_database_table("local_helpdesk_ticket",
-            [
-                "userid" => "privacy:metadata:ticket_userid",
-            ],
-            "privacy:metadata:local_helpdesk_ticket"
-        );
-        $collection->add_database_table("local_helpdesk_response",
-            [
-                "userid" => "privacy:metadata:response_userid",
-            ],
-            "privacy:metadata:local_helpdesk_response"
-        );
+        foreach (data::user_tables() as $table => $fields) {
+            $collection->add_database_table($table, $fields, "privacy:metadata:{$table}");
+        }
         $collection->add_database_table("local_helpdesk_team_user", [
             "userid" => "privacy:metadata:team_user_userid",
             "teamid" => "privacy:metadata:team_user_teamid",
@@ -81,209 +59,122 @@ class provider implements
             "timecreated" => "privacy:metadata:team_user_timecreated",
             "timemodified" => "privacy:metadata:team_user_timemodified",
         ], "privacy:metadata:local_helpdesk_team_user");
+        $collection->add_subsystem_link("core_files", [], "privacy:metadata:files");
+        $collection->add_subsystem_link("core_message", [], "privacy:metadata:messages");
+        $collection->add_external_location_link("ai_bridge", [
+            "content" => "privacy:metadata:ai_content",
+        ], "privacy:metadata:ai_bridge");
         return $collection;
     }
 
     /**
-     * Get the list of contexts that contain user information for the specified user.
+     * Locate only the contexts actually holding data for the requested user.
      *
-     * @param int $userid The user to search.
-     *
-     * @return contextlist $contextlist The contextlist containing the list of contexts used in this plugin.
-     * @throws \Exception
+     * @param int $userid User ID.
+     * @return contextlist
      */
-    public static function get_contexts_for_userid(int $userid): \core_privacy\local\request\contextlist {
-        $sql = "SELECT ctx.id
-                  FROM {%s} helpdesk
-                  JOIN {context} ctx
-                    ON ctx.instanceid = helpdesk.userid
-                 WHERE helpdesk.userid = :userid";
-
-        $contextlist = new contextlist();
-        $contextlist->add_from_sql(sprintf($sql, "local_helpdesk_category_user"), ["userid" => $userid]);
-        $contextlist->add_from_sql(sprintf($sql, "local_helpdesk_ticket"), ["userid" => $userid]);
-        $contextlist->add_from_sql(sprintf($sql, "local_helpdesk_response"), ["userid" => $userid]);
-
+    public static function get_contexts_for_userid(int $userid): contextlist {
         global $DB;
-        if ($DB->record_exists("local_helpdesk_team_user", ["userid" => $userid])) {
-            $contextlist->add_system_context();
+        $list = new contextlist();
+        if (data::has_user_data($userid)) {
+            $list->add_user_context($userid);
         }
-        return $contextlist;
+        if ($DB->record_exists("local_helpdesk_team_user", ["userid" => $userid])) {
+            $list->add_system_context();
+        }
+        return $list;
     }
 
     /**
-     * Get the list of users who have data within a context.
+     * Return actual user IDs rather than context IDs.
      *
-     * @param userlist $userlist The userlist containing the list of users who have data in this context/plugin
-     *                           combination.
+     * @param userlist $userlist Context and user list.
+     * @return void
      */
-    public static function get_users_in_context(userlist $userlist) {
+    public static function get_users_in_context(userlist $userlist): void {
+        global $DB;
         $context = $userlist->get_context();
-
         if ($context->contextlevel == CONTEXT_SYSTEM) {
             $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {local_helpdesk_team_user}", []);
-            return;
+        } else if ($context->contextlevel == CONTEXT_USER && data::has_user_data((int)$context->instanceid)) {
+            $userlist->add_user((int)$context->instanceid);
         }
-
-        if (!is_a($context, \context_user::class)) {
-            return;
-        }
-
-        $sql = "SELECT ctx.id
-                  FROM {%s} helpdesk
-                  JOIN {context} ctx
-                    ON ctx.instanceid = helpdesk.userid
-                 WHERE ctx.instanceid = :contextid";
-
-        $userlist->add_from_sql("id", sprintf($sql, "local_helpdesk_category_user"), ["contextid" => $context->id]);
-        $userlist->add_from_sql("id", sprintf($sql, "local_helpdesk_ticket"), ["contextid" => $context->id]);
-        $userlist->add_from_sql("id", sprintf($sql, "local_helpdesk_response"), ["contextid" => $context->id]);
     }
 
     /**
-     * Export all user data for the specified user, in the specified contexts.
+     * Export the user's Helpdesk data and files, only from approved contexts.
      *
-     * @param approved_contextlist $contextlist The approved contexts to export information for.
-     *
-     * @throws \Exception
+     * @param approved_contextlist $contextlist Approved contexts.
+     * @return void
      */
-    public static function export_user_data(approved_contextlist $contextlist) {
-        if (empty($contextlist->count())) {
-            return;
-        }
-
-        $user = $contextlist->get_user();
-        $system = \context_system::instance();
-        if (in_array($system->id, $contextlist->get_contextids())) {
-            global $DB;
-            $memberships = $DB->get_records("local_helpdesk_team_user", ["userid" => $user->id]);
-            writer::with_context($system)->export_data(
-                [get_string("teams", "local_helpdesk")], (object)["memberships" => array_values($memberships)]
-            );
-        }
-        $context = context_user::instance($user->id);
-        if (!in_array($context->id, $contextlist->get_contextids())) {
-            return;
-        }
-        $datarequests = api::get_data_requests($user->id);
-        $contextdatatowrite = [];
-        foreach ($datarequests as $request) {
-            $record = $request->to_record();
-            $data = new stdClass();
-
-            // The user ID that made the request/the request is made for.
-            if ($record->requestedby != $record->userid) {
-                if ($user->id != $record->requestedby) {
-                    // This request is done by this user for another user.
-                    $data->userid = fullname($user);
-                } else if ($user->id != $record->userid) {
-                    // This request was done by another user on behalf of this user.
-                    $data->requestedby = fullname($user);
-                }
-            }
-
-            // Request type.
-            $data->type = tool_helper::get_shortened_request_type_string($record->type);
-            // Status.
-            $data->status = tool_helper::get_request_status_string($record->status);
-            // Creation method.
-            $data->creationmethod = tool_helper::get_request_creation_method_string($record->creationmethod);
-            // Comments.
-            $data->comments = $record->comments;
-            // The DPO's comment about this request.
-            $data->dpocomment = $record->dpocomment;
-            // The date and time this request was lodged.
-            $data->timecreated = transform::datetime($record->timecreated);
-            $contextdatatowrite[] = $data;
-        }
-
-        // User context / Privacy and policies / Data requests.
-        $subcontext = [
-            get_string("privacyandpolicies", "admin"),
-            get_string("datarequests", "tool_dataprivacy"),
-        ];
-        writer::with_context($context)->export_data($subcontext, (object)$contextdatatowrite);
-
-        // Write generic module intro files.
-        helper::export_context_files($context, $user);
-    }
-
-    /**
-     * Delete all data for all users in the specified context.
-     *
-     * @param context $context The specific context to delete data for.
-     *
-     * @throws \Exception
-     */
-    public static function delete_data_for_all_users_in_context(context $context) {
+    public static function export_user_data(approved_contextlist $contextlist): void {
         global $DB;
+        $userid = (int)$contextlist->get_user()->id;
+        $contexts = array_map("intval", $contextlist->get_contextids());
+        $system = context_system::instance();
+        if (in_array((int)$system->id, $contexts, true)) {
+            $memberships = $DB->get_records("local_helpdesk_team_user", ["userid" => $userid]);
+            if ($memberships) {
+                writer::with_context($system)->export_data(
+                    [get_string("teams", "local_helpdesk")],
+                    (object)["memberships" => array_values($memberships)]
+                );
+            }
+        }
+        $usercontext = context_user::instance($userid, IGNORE_MISSING);
+        if ($usercontext && in_array((int)$usercontext->id, $contexts, true)) {
+            data::export_user($usercontext, $userid);
+        }
+    }
 
+    /**
+     * Delete data for all users in an approved context.
+     *
+     * @param context $context Context.
+     * @return void
+     */
+    public static function delete_data_for_all_users_in_context(context $context): void {
+        global $DB;
         if ($context->contextlevel == CONTEXT_SYSTEM) {
             $DB->delete_records("local_helpdesk_team_user");
-            return;
+        } else if ($context->contextlevel == CONTEXT_USER) {
+            data::delete_user((int)$context->instanceid);
         }
-        if ($context->contextlevel != CONTEXT_USER) {
-            return;
-        }
-
-        $where = ["userid" => $context->instanceid];
-        $DB->delete_records_select("local_helpdesk_category_user", "userid = :userid", $where);
-        $DB->delete_records_select("local_helpdesk_ticket", "userid = :userid", $where);
-        $DB->delete_records_select("local_helpdesk_response", "userid = :userid", $where);
     }
 
     /**
-     * Delete all user data for the specified user, in the specified contexts.
+     * Delete the user's data only from the supplied approved contexts.
      *
-     * @param approved_contextlist $contextlist The approved contexts and user information to delete information for.
-     *
-     * @throws \Exception
+     * @param approved_contextlist $contextlist Approved contexts.
+     * @return void
      */
-    public static function delete_data_for_user(approved_contextlist $contextlist) {
+    public static function delete_data_for_user(approved_contextlist $contextlist): void {
         global $DB;
-
-        $user = $contextlist->get_user();
-        $system = \context_system::instance();
-        if (in_array($system->id, $contextlist->get_contextids())) {
-            $DB->delete_records("local_helpdesk_team_user", ["userid" => $user->id]);
+        $userid = (int)$contextlist->get_user()->id;
+        $contexts = array_map("intval", $contextlist->get_contextids());
+        if (in_array((int)context_system::instance()->id, $contexts, true)) {
+            $DB->delete_records("local_helpdesk_team_user", ["userid" => $userid]);
         }
-        $context = \context_user::instance($user->id);
-        if (!in_array($context->id, $contextlist->get_contextids())) {
-            return;
+        $usercontext = context_user::instance($userid, IGNORE_MISSING);
+        if ($usercontext && in_array((int)$usercontext->id, $contexts, true)) {
+            data::delete_user($userid);
         }
-
-        $where = ["userid" => $context->instanceid];
-
-        $DB->delete_records_select("local_helpdesk_category_user", "userid = :userid", $where);
-        $DB->delete_records_select("local_helpdesk_ticket", "userid = :userid", $where);
-        $DB->delete_records_select("local_helpdesk_response", "userid = :userid", $where);
     }
 
     /**
-     * Delete multiple users within a single context.
+     * Delete only the specified users in the approved context.
      *
-     * @param approved_userlist $userlist The approved context and user information to delete information for.
-     *
-     * @throws \Exception
+     * @param approved_userlist $userlist Approved users.
+     * @return void
      */
-    public static function delete_data_for_users(approved_userlist $userlist) {
+    public static function delete_data_for_users(approved_userlist $userlist): void {
         global $DB;
-
         $context = $userlist->get_context();
-
-        if ($context->contextlevel == CONTEXT_SYSTEM) {
-            if ($userlist->get_userids()) {
-                $DB->delete_records_list("local_helpdesk_team_user", "userid", $userlist->get_userids());
-            }
-            return;
+        $userids = array_map("intval", $userlist->get_userids());
+        if ($context->contextlevel == CONTEXT_SYSTEM && $userids) {
+            $DB->delete_records_list("local_helpdesk_team_user", "userid", $userids);
+        } else if ($context->contextlevel == CONTEXT_USER && in_array((int)$context->instanceid, $userids, true)) {
+            data::delete_user((int)$context->instanceid);
         }
-        if ($context->contextlevel != CONTEXT_USER || !in_array($context->instanceid, $userlist->get_userids())) {
-            return;
-        }
-
-        $where = ["userid" => $context->instanceid];
-        $DB->delete_records_select("local_helpdesk_category_user", "userid = :userid", $where);
-        $DB->delete_records_select("local_helpdesk_ticket", "userid = :userid", $where);
-        $DB->delete_records_select("local_helpdesk_response", "userid = :userid", $where);
     }
 }

@@ -135,7 +135,7 @@ class category_controller {
      * @throws \dml_exception
      */
     private function process_users(category $category) {
-        global $DB, $USER;
+        global $DB;
 
         $roleid = $category->get_role_id();
 
@@ -145,6 +145,11 @@ class category_controller {
 
             foreach ($users as $userid) {
 
+                if ($DB->record_exists("local_helpdesk_category_user", [
+                    "categoryid" => $category->get_id(), "userid" => $userid,
+                ])) {
+                    continue;
+                }
                 $categoryusers = new category_users([
                     "categoryid" => $category->get_id(),
                     "userid" => $userid,
@@ -152,20 +157,11 @@ class category_controller {
                 ]);
                 $categoryusers->save();
 
-                if ($DB->record_exists("role_assignments", ["roleid" => $roleid, "userid" => $userid])) {
-                    continue;
-                } else {
-                    $roleassignments = [
-                        "roleid" => $roleid,
-                        "userid" => $userid,
-                        "contextid" => context_system::instance()->id,
-                        "timemodified" => time(),
-                        "modifierid" => $USER->id,
-                        "component" => "",
-                        "itemid" => "0",
-                        "sortorder" => "0",
-                    ];
-                    $DB->insert_record("role_assignments", $roleassignments);
+                $context = context_system::instance();
+                if (!$DB->record_exists("role_assignments", [
+                    "roleid" => $roleid, "userid" => $userid, "contextid" => $context->id,
+                ])) {
+                    role_assign($roleid, $userid, $context->id, "local_helpdesk", 0);
                 }
             }
 
@@ -187,12 +183,8 @@ class category_controller {
                     // Validates if there is no other category with this user.
                     $testuser = category_users::get_all(null, ["userid" => $userid]);
                     if (!$testuser) {
-                        $roleassignments = [
-                            "roleid" => $roleid,
-                            "contextid" => context_system::instance()->id,
-                            "userid" => $userid,
-                        ];
-                        $DB->delete_records("role_assignments", $roleassignments);
+                        // Only remove assignments whose origin is known to be this plugin.
+                        role_unassign($roleid, $userid, context_system::instance()->id, "local_helpdesk", 0);
                     }
                 }
             }
