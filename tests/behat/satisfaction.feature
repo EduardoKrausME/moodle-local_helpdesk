@@ -21,8 +21,6 @@ Feature: Rate a resolved Helpdesk ticket
     And I follow "Ticket workflow"
     And I set the field "workflow-status" to "Resolved"
     And I press "Change status"
-    And I visit "/local/helpdesk/index.php"
-    And I click on "Survey example" "text"
     Then I should see "How was your support experience?"
     When I click on "#satisfaction-rating-5" "css_element"
     And I set the field "Comment (optional)" to "Helpful support"
