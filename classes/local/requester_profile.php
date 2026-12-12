@@ -61,11 +61,11 @@ final class requester_profile {
         if ($own) {
             $details = array_intersect_key((array)$user, array_flip($fields));
         } else if ($course && can_access_course($course, $USER) && groups_user_groups_visible($course, $user->id)
-                && user_can_view_profile($user, $course)) {
-            $details = user_get_user_details($user, $course, $fields) ?? [];
+                && self::can_view_profile($user, $course)) {
+            $details = self::user_details($user, $course, $fields) ?? [];
         } else if (has_capability("moodle/user:viewdetails", context_user::instance($user->id))
-                && user_can_view_profile($user)) {
-            $details = user_get_user_details($user, null, $fields) ?? [];
+                && self::can_view_profile($user)) {
+            $details = self::user_details($user, null, $fields) ?? [];
         }
         $details = array_intersect_key($details, array_flip($fields));
         if (!empty($details["lastaccess"])) {
@@ -101,7 +101,7 @@ final class requester_profile {
                 continue;
             }
             if (!$own && (!has_capability("moodle/course:enrolreview", $coursecontext)
-                    || !groups_user_groups_visible($course, $user->id) || !user_can_view_profile($user, $course))) {
+                    || !groups_user_groups_visible($course, $user->id) || !self::can_view_profile($user, $course))) {
                 continue;
             }
             $rows[] = [
@@ -110,5 +110,34 @@ final class requester_profile {
             ];
         }
         return $rows;
+    }
+
+    /**
+     * Use the current native profile permission API when available.
+     *
+     * @param \stdClass $user Profile owner.
+     * @param \stdClass|null $course Optional course.
+     * @return bool
+     */
+    private static function can_view_profile(\stdClass $user, ?\stdClass $course = null): bool {
+        if (method_exists(\core\user::class, "can_view_profile")) {
+            return \core\user::can_view_profile($user, $course);
+        }
+        return user_can_view_profile($user, $course);
+    }
+
+    /**
+     * Obtain only the requested fields through the appropriate native API.
+     *
+     * @param \stdClass $user Profile owner.
+     * @param \stdClass|null $course Optional course.
+     * @param array $fields Requested fields.
+     * @return array|null
+     */
+    private static function user_details(\stdClass $user, ?\stdClass $course, array $fields): ?array {
+        if (method_exists(\core\user::class, "get_user_details")) {
+            return \core\user::get_user_details($user, $course, $fields);
+        }
+        return user_get_user_details($user, $course, $fields);
     }
 }
