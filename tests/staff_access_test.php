@@ -47,6 +47,7 @@ use local_helpdesk\model\ticket;
  * @covers \local_helpdesk\external\ticket
  * @covers \local_helpdesk\external\ai
  * @covers \local_helpdesk\util\reports
+ * @covers \local_helpdesk\local\requester_profile
  */
 final class staff_access_test extends advanced_testcase {
     /**
@@ -72,6 +73,30 @@ final class staff_access_test extends advanced_testcase {
         ]);
         $ticket->save();
         return [$departmentid, $category->get_id(), $teamid, $ticket];
+    }
+
+    /**
+     * Ticket authority alone cannot expose unrelated courses or hidden profile details.
+     */
+    public function test_requester_academic_and_profile_visibility(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user(["phone1" => "123456789", "maildisplay" => 0]);
+        $agent = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user($owner->id, $course->id);
+        [, , $team, $ticket] = $this->fixture("Support", $owner->id);
+        (new team_service())->add_members($team, [$agent->id]);
+        (new staff_service())->change($agent->id, "enable");
+        $this->setUser($agent);
+        $this->assertTrue(access::can_manage_ticket($ticket, context_system::instance()));
+        $this->assertEmpty(\local_helpdesk\local\requester_profile::courses($ticket));
+        $this->assertArrayNotHasKey("phone1", \local_helpdesk\local\requester_profile::details($ticket));
+        $this->setUser($owner);
+        $this->assertNotEmpty(\local_helpdesk\local\requester_profile::courses($ticket));
+        $this->assertEquals("123456789", \local_helpdesk\local\requester_profile::details($ticket)["phone1"]);
+        $this->setAdminUser();
+        $this->assertNotEmpty(\local_helpdesk\local\requester_profile::courses($ticket));
     }
 
     /**

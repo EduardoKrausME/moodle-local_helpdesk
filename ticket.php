@@ -29,7 +29,7 @@ use local_helpdesk\model\category;
 use local_helpdesk\model\response;
 use local_helpdesk\model\ticket;
 use local_helpdesk\util\files;
-use local_kopere_dashboard\profile;
+use local_helpdesk\local\requester_profile;
 
 require_once(__DIR__ . "/../../config.php");
 require_once(__DIR__ . "/lib.php");
@@ -153,21 +153,24 @@ foreach ($categorys as $category) {
     ];
 }
 
+$requesterdetails = $hasuserdetails ? requester_profile::details($ticket) : [];
+$requestercourses = $hasuserdetails ? requester_profile::courses($ticket) : [];
+
 $templatecontext = [
     "status_options" => ticket::get_status_options($ticket->get_status()),
     "priority_options" => ticket::get_priority_options($ticket->get_priority()),
     "category_options" => $categoryoptions,
-    "user" => $ticket->get_user(),
+    "user" => $requesterdetails,
     "user_fullname" => fullname($ticket->get_user()),
     "user_picture" => (new user_picture($ticket->get_user()))->get_url($PAGE),
 
     "profile_fields" => $hasuserdetails
         ? array_values((new \local_helpdesk\local\profile_fields())->for_ticket($ticket)) : [],
     "has_userdetails" => $hasuserdetails,
-    "detail" => $hasuserdetails ? [
-        "list_courses" => profile::list_courses($ticket->get_user()->id),
-        "get_user_info" => profile::get_user_info($ticket->get_user()),
-    ] : [],
+    "has_requester_info" => !empty($requesterdetails),
+    "has_requester_courses" => !empty($requestercourses),
+    "requester_courses" => $requestercourses,
+    "detail" => ["user" => $requesterdetails],
 
     "id" => $ticket->get_id(),
     "idkey" => $ticket->get_idkey(),

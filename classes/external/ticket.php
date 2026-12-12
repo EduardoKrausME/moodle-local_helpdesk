@@ -31,8 +31,6 @@ use core_external\external_value;
 use local_helpdesk\model\response;
 use local_helpdesk\model\ticket as ticket_model;
 
-defined('MOODLE_INTERNAL') || die;
-
 /**
  * Ticket external API.
  */

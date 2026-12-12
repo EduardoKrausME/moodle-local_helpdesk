@@ -33,9 +33,6 @@ use local_helpdesk\local\ai_bridge;
 use local_helpdesk\model\response;
 use Throwable;
 
-defined('MOODLE_INTERNAL') || die;
-
-
 /**
  * AI-assisted Helpdesk endpoints.
  *
