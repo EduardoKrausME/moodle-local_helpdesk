@@ -21,116 +21,122 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-define(["jquery", "core/modal_factory"], function($, ModalFactory) {
-    /**
-     * Renders courses returned by the Dashboard 3.x endpoint.
-     *
-     * @param {jQuery} tbody Table body.
-     * @param {Array} courses Courses returned by the endpoint.
-     */
-    function renderCourses(tbody, courses) {
-        tbody.empty();
-
-        courses.forEach(function(course) {
-            $("<tr>")
-                .data("course", course)
-                .append($("<td>").text(course.id))
-                .append($("<td>").text(course.fullname))
-                .append($("<td>").text(course.shortname))
-                .append($("<td>").text(course.category))
-                .appendTo(tbody);
-        });
-    }
-
-    /**
-     * Loads matching courses from the Dashboard 3.x search endpoint.
-     *
-     * @param {String} url Endpoint URL.
-     * @param {String} sesskey Moodle session key.
-     * @param {String} query Search text.
-     * @param {jQuery} tbody Table body.
-     */
-    function searchCourses(url, sesskey, query, tbody) {
-        if (query.trim().length < 2) {
-            tbody.empty();
-            return;
-        }
-
-        $.post(url, {
-            q: query,
-            sesskey: sesskey
-        }).done(function(response) {
-            renderCourses(tbody, response.courses || []);
-        }).fail(function() {
-            tbody.empty();
-        });
-    }
-
+define(["jquery", "core/modal", "core/notification"], function($, Modal, Notification) {
     return {
         /**
-         * Initializes the Helpdesk course picker.
+         * Initialise the picker using the native modal API available in Moodle 4.5 and later.
          */
         init: function() {
-            var modalInstance = null;
-            var chartCourse = $("#chart-course-button-open");
-            chartCourse.show();
-
-            chartCourse.find(".badge").on("click", function() {
-                chartCourse.find(".badge").hide();
-                $("[name=courseid]").val(0);
-                chartCourse.find(".select").text(chartCourse.attr("data-defaultfullname"));
+            const picker = document.getElementById("chart-course-button-open");
+            const source = document.getElementById("chart-course-datatable-select");
+            if (!picker || !source || picker.dataset.helpdeskReady) {
+                return;
+            }
+            picker.dataset.helpdeskReady = "1";
+            picker.style.display = "";
+            const select = picker.querySelector(".select");
+            const clear = picker.querySelector(".badge");
+            const container = picker.closest("form") || document;
+            const field = container.querySelector("[name=courseid]");
+            if (!select || !clear || !field) {
+                return;
+            }
+            const setValue = function(value, name) {
+                field.value = value;
+                select.textContent = name;
+                clear.style.display = value ? "" : "none";
+            };
+            clear.addEventListener("click", function() {
+                setValue(0, picker.dataset.defaultfullname);
             });
-
-            chartCourse.find(".select").on("click", function() {
-                if (modalInstance) {
-                    modalInstance.show();
-                    return;
-                }
-
-                var source = $("#chart-course-datatable-select");
-                var url = source.attr("data-urlajax");
-                var sesskey = source.attr("data-sesskey");
-
-                ModalFactory.create({
-                    type: ModalFactory.types.DEFAULT,
-                    title: source.attr("title"),
-                    body: source.html()
-                }).then(function(modal) {
-                    if (!modal.root) {
-                        modal.root = modal._root;
+            select.setAttribute("role", "button");
+            select.setAttribute("tabindex", "0");
+            clear.setAttribute("role", "button");
+            clear.setAttribute("tabindex", "0");
+            [select, clear].forEach(function(element) {
+                element.addEventListener("keydown", function(event) {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        element.click();
                     }
-
-                    modalInstance = modal;
-                    modal.show();
-                    modal.root.find(".modal-dialog").addClass("modal-xl kopere-dashboard-modal");
-
-                    var input = modal.root.find(".course-search");
-                    var tbody = modal.root.find("#datatable_course_select tbody");
-                    var timer = null;
-
-                    input.on("input", function() {
-                        clearTimeout(timer);
-                        var query = $(this).val();
-                        timer = setTimeout(function() {
-                            searchCourses(url, sesskey, query, tbody);
-                        }, 250);
+                });
+            });
+            let modalPromise = null;
+            select.addEventListener("click", function() {
+                if (!modalPromise) {
+                    modalPromise = Modal.create({
+                        title: source.title,
+                        body: source.innerHTML,
+                        large: true
+                    }).then(async function(modal) {
+                        await modal.getBodyPromise();
+                        const root = modal.getRoot()[0];
+                        const input = root.querySelector(".course-search");
+                        const tbody = root.querySelector("tbody");
+                        let timer;
+                        let sequence = 0;
+                        input.addEventListener("input", function() {
+                            clearTimeout(timer);
+                            const request = ++sequence;
+                            const query = input.value.trim();
+                            tbody.replaceChildren();
+                            if (query.length < 2) {
+                                return;
+                            }
+                            timer = setTimeout(async function() {
+                                try {
+                                    const response = await fetch(source.dataset.urlajax, {
+                                        method: "POST",
+                                        credentials: "same-origin",
+                                        body: new URLSearchParams({q: query, sesskey: source.dataset.sesskey})
+                                    });
+                                    if (!response.ok) {
+                                        throw new Error("Search request failed");
+                                    }
+                                    const result = await response.json();
+                                    if (request !== sequence) {
+                                        return;
+                                    }
+                                    tbody.replaceChildren();
+                                    (result.courses || []).forEach(function(item) {
+                                        const row = document.createElement("tr");
+                                        ["id", "fullname", "shortname", "category"].forEach(function(key) {
+                                            const cell = document.createElement("td");
+                                            cell.textContent = item[key] ?? "";
+                                            row.appendChild(cell);
+                                        });
+                                        row.tabIndex = 0;
+                                        row.addEventListener("click", function() {
+                                            setValue(item.id, item.fullname);
+                                            modal.hide();
+                                        });
+                                        row.addEventListener("keydown", function(event) {
+                                            if (event.key === "Enter" || event.key === " ") {
+                                                event.preventDefault();
+                                                row.click();
+                                            }
+                                        });
+                                        tbody.appendChild(row);
+                                    });
+                                } catch (error) {
+                                    if (request === sequence) {
+                                        tbody.replaceChildren();
+                                    }
+                                }
+                            }, 250);
+                        });
+                        return modal;
+                    }).catch(function(error) {
+                        modalPromise = null;
+                        Notification.exception(error);
+                        return null;
                     });
-
-                    tbody.on("click", "tr", function() {
-                        var course = $(this).data("course");
-                        if (!course) {
-                            return;
-                        }
-
-                        chartCourse.find(".select").text(course.fullname);
-                        $("[name=courseid]").val(course.id);
-                        chartCourse.find(".badge").show();
-                        modal.hide();
-                    });
-
-                    setTimeout(function() {
-                        input.trigger("focus");
-                    }, 100);
+                }
+                modalPromise.then(function(modal) {
+                    if (modal) {
+                        modal.show();
+                        modal.getRoot()[0].querySelector(".course-search").focus();
+                    }
                 });
             });
         }

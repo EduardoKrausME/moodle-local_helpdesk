@@ -74,6 +74,17 @@ if ($hasticketmanage) {
 $PAGE->navbar->add(get_string("tickets", "local_helpdesk"),
     new moodle_url("/local/helpdesk/"));
 
+if ($action == "add") {
+    if (!$cancreate) {
+        throw new required_capability_exception($context, "local/helpdesk:view", "nopermissions", "");
+    }
+    $controller = new ticket_controller();
+    $controller->insert_ticket();
+} else if ($action == "edit") {
+    $controller = new ticket_controller();
+    $controller->update_ticket($ticketid);
+}
+
 // Categories.
 $categoryoptions = [];
 if ($hasticketmanage) {
@@ -155,16 +166,7 @@ $templatecontext = [
     "has_ticketdelete" => is_siteadmin(),
 ];
 
-if ($action == "add") {
-    if (!$cancreate) {
-        throw new required_capability_exception($context, "local/helpdesk:view", "nopermissions", "");
-    }
-    $controller = new ticket_controller();
-    $controller->insert_ticket();
-} else if ($action == "edit") {
-    $controller = new ticket_controller();
-    $controller->update_ticket($ticketid);
-} else {
+{
     $params = [];
     if ($findpriority) {
         $params["priority"] = $findpriority;
