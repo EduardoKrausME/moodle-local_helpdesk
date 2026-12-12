@@ -142,7 +142,7 @@ if ($actionform == "add") {
                 ?? get_string("departmentnone", "local_helpdesk"),
             "departmenturl" => (new moodle_url("/local/helpdesk/departments.php", [
                 "action" => "associate", "id" => $category->get_id(),
-            ]))->out(false),
+            ]))->out(true),
         ];
     }
 }

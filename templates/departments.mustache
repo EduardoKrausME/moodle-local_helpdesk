@@ -24,13 +24,13 @@
     <h2>{{#str}}departments, local_helpdesk{{/str}}</h2>
     <p>{{#str}}departmentintro, local_helpdesk{{/str}}</p>
     <nav aria-label="{{#str}}departments, local_helpdesk{{/str}}" class="mb-3">
-        <a class="btn btn-secondary" href="{{listurl}}">{{#str}}departments, local_helpdesk{{/str}}</a>
-        <a class="btn btn-secondary" href="{{categoriesurl}}">{{#str}}departmentcategories, local_helpdesk{{/str}}</a>
-        {{#canviewtickets}}<a class="btn btn-secondary" href="{{ticketsurl}}">{{#str}}tickets, local_helpdesk{{/str}}</a>{{/canviewtickets}}
+        <a class="btn btn-secondary" href="{{{listurl}}}">{{#str}}departments, local_helpdesk{{/str}}</a>
+        <a class="btn btn-secondary" href="{{{categoriesurl}}}">{{#str}}departmentcategories, local_helpdesk{{/str}}</a>
+        {{#canviewtickets}}<a class="btn btn-secondary" href="{{{ticketsurl}}}">{{#str}}tickets, local_helpdesk{{/str}}</a>{{/canviewtickets}}
     </nav>
     {{#listing}}
         {{^categorylisting}}
-            <p><a class="btn btn-primary" href="{{newurl}}">{{#str}}departmentnew, local_helpdesk{{/str}}</a></p>
+            <p><a class="btn btn-primary" href="{{{newurl}}}">{{#str}}departmentnew, local_helpdesk{{/str}}</a></p>
         {{/categorylisting}}
         <form method="get" action="{{url}}" class="mb-3">
             <input type="hidden" name="action" value="{{listaction}}">
@@ -62,7 +62,7 @@
                             <th scope="row">{{name}}</th>
                             {{#categorylisting}}
                                 <td>{{departmentname}}</td>
-                                <td><a href="{{associateurl}}">{{#str}}departmentassociation, local_helpdesk{{/str}}<span class="sr-only"> {{name}}</span></a></td>
+                                <td><a href="{{{associateurl}}}">{{#str}}departmentassociation, local_helpdesk{{/str}}<span class="sr-only"> {{name}}</span></a></td>
                             {{/categorylisting}}
                             {{^categorylisting}}
                                 <td>{{description}}</td>
@@ -71,8 +71,8 @@
                                 <td>{{#active}}{{#str}}departmentactive, local_helpdesk{{/str}}{{/active}}
                                     {{^active}}{{#str}}departmentinactive, local_helpdesk{{/str}}{{/active}}</td>
                                 <td>
-                                    <a href="{{editurl}}">{{#str}}edit{{/str}}<span class="sr-only"> {{name}}</span></a>
-                                    <a class="ms-2" href="{{statusurl}}">
+                                    <a href="{{{editurl}}}">{{#str}}edit{{/str}}<span class="sr-only"> {{name}}</span></a>
+                                    <a class="ms-2" href="{{{statusurl}}}">
                                         {{#active}}{{#str}}departmentdeactivate, local_helpdesk{{/str}}{{/active}}
                                         {{^active}}{{#str}}departmentactivate, local_helpdesk{{/str}}{{/active}}
                                         <span class="sr-only"> {{name}}</span>
@@ -108,7 +108,7 @@
                 <input class="form-control" type="number" id="department-sortorder" name="sortorder" required min="0" max="2147483647" value="{{sortorder}}">
             </div>
             <button type="submit" class="btn btn-primary">{{#str}}savechanges{{/str}}</button>
-            <a class="btn btn-secondary" href="{{listurl}}">{{#str}}cancel{{/str}}</a>
+            <a class="btn btn-secondary" href="{{{listurl}}}">{{#str}}cancel{{/str}}</a>
         </form>
     {{/editing}}
     {{#changingstatus}}
@@ -124,7 +124,7 @@
                 {{#activate}}{{#str}}departmentactivate, local_helpdesk{{/str}}{{/activate}}
                 {{^activate}}{{#str}}departmentdeactivate, local_helpdesk{{/str}}{{/activate}}
             </button>
-            <a class="btn btn-secondary" href="{{listurl}}">{{#str}}cancel{{/str}}</a>
+            <a class="btn btn-secondary" href="{{{listurl}}}">{{#str}}cancel{{/str}}</a>
         </form>
     {{/changingstatus}}
     {{#associating}}
@@ -150,7 +150,7 @@
                 <label class="form-check-label" for="department-confirm">{{#str}}departmentconfirm, local_helpdesk{{/str}}</label>
             </div>
             <button class="btn btn-primary" type="submit">{{#str}}savechanges{{/str}}</button>
-            <a class="btn btn-secondary" href="{{categoriesurl}}">{{#str}}cancel{{/str}}</a>
+            <a class="btn btn-secondary" href="{{{categoriesurl}}}">{{#str}}cancel{{/str}}</a>
         </form>
     {{/associating}}
 </div>

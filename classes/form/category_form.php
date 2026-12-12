@@ -70,7 +70,7 @@ class category_form extends \moodleform {
                     "action" => "associate", "id" => $category->get_id(),
                 ]);
                 $mform->addElement("html", $OUTPUT->render_from_template("local_helpdesk/department-link", [
-                    "url" => $departmenturl->out(false),
+                    "url" => $departmenturl->out(true),
                 ]));
             }
 

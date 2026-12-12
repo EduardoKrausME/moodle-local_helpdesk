@@ -77,10 +77,10 @@ final class department_page {
             "sesskey" => sesskey(),
             "id" => $id,
             "canviewtickets" => \local_helpdesk\access::can_view_all(\context_system::instance()),
-            "ticketsurl" => (new moodle_url("/local/helpdesk/index.php"))->out(false),
-            "listurl" => $url->out(false),
-            "categoriesurl" => (new moodle_url($url, ["action" => "categories"]))->out(false),
-            "newurl" => (new moodle_url($url, ["action" => "new"]))->out(false),
+            "ticketsurl" => (new moodle_url("/local/helpdesk/index.php"))->out(true),
+            "listurl" => $url->out(true),
+            "categoriesurl" => (new moodle_url($url, ["action" => "categories"]))->out(true),
+            "newurl" => (new moodle_url($url, ["action" => "new"]))->out(true),
         ];
         if ($action === "new" || $action === "edit") {
             $data["editing"] = true;
@@ -129,12 +129,12 @@ final class department_page {
                 $row = (array)$record;
                 if ($categories) {
                     $row["departmentname"] = $record->departmentname ?? get_string("departmentnone", "local_helpdesk");
-                    $row["associateurl"] = (new moodle_url($url, ["action" => "associate", "id" => $record->id]))->out(false);
+                    $row["associateurl"] = (new moodle_url($url, ["action" => "associate", "id" => $record->id]))->out(true);
                 } else {
-                    $row["editurl"] = (new moodle_url($url, ["action" => "edit", "id" => $record->id]))->out(false);
+                    $row["editurl"] = (new moodle_url($url, ["action" => "edit", "id" => $record->id]))->out(true);
                     $row["statusurl"] = (new moodle_url($url, [
                         "action" => $record->active ? "deactivate" : "activate", "id" => $record->id,
-                    ]))->out(false);
+                    ]))->out(true);
                 }
                 $data["rows"][] = $row;
             }
