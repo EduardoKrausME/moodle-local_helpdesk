@@ -215,6 +215,30 @@ final class workflow_test extends advanced_testcase {
     }
 
     /**
+     * Database numeric strings and model integers describe the same workflow state.
+     */
+    public function test_fingerprint_is_independent_of_database_numeric_types(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        [$item] = $this->fixture("Support", $owner->id);
+        $record = $DB->get_record("local_helpdesk_ticket", ["id" => $item->get_id()], "*", MUST_EXIST);
+        $numericfields = ["id", "categoryid", "departmentid", "teamid", "assigneduserid", "updatedat"];
+        $integers = clone $record;
+        $strings = clone $record;
+        foreach ($numericfields as $field) {
+            $integers->$field = (int)$record->$field;
+            $strings->$field = (string)(int)$record->$field;
+        }
+        $expected = ticket_history::fingerprint($item);
+        $this->assertSame($expected, ticket_history::fingerprint(new ticket($integers)));
+        $this->assertSame($expected, ticket_history::fingerprint(new ticket($strings)));
+        $item->change_status(ticket::STATUS_PROGRESS);
+        $this->assertNotSame($expected, ticket_history::fingerprint($item));
+    }
+
+    /**
      * A stale confirmation is rejected even when two writes occur in the same second.
      */
     public function test_stale_assignment_denied(): void {
