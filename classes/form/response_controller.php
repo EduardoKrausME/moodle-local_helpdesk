@@ -26,7 +26,6 @@ namespace local_helpdesk\form;
 
 use local_helpdesk\access;
 use local_helpdesk\mail\ticket_mail;
-use local_helpdesk\model\response;
 use local_helpdesk\model\ticket;
 use moodle_url;
 
@@ -61,62 +60,23 @@ class response_controller {
         if ($form->is_cancelled()) {
             redirect(new moodle_url("/local/helpdesk/ticket.php?id={$ticket->get_idkey()}"));
         } else if ($data = $form->get_data()) {
-            $ticket = ticket::get_by_id($ticket->get_id());
-            if (!$ticket || !access::can_reply($ticket, $context) || $ticket->get_status() === ticket::STATUS_CLOSED) {
-                throw new \required_capability_exception($context, "local/helpdesk:view", "nopermissions", "");
-            }
-            $now = time();
-            $issupportreply = access::can_manage_ticket($ticket, $context) && (int)$ticket->get_userid() !== (int)$USER->id;
-
-            // Answeredat means the first real message from support, not a user reply or a status log.
-            if ($issupportreply && !$ticket->get_answeredat()) {
-                $ticket->set_answeredat($now);
-                $ticket->set_updatedat($now);
-                $ticket->save();
-            }
-
-            if ($ticket->get_status() === ticket::STATUS_OPEN && $issupportreply) {
-                $ticket->change_status(ticket::STATUS_PROGRESS);
-            }
-
-            $response = new response([
-                "ticketid" => $ticket->get_id(),
-                "message" => $data->message["text"],
-                "type" => response::TYPE_MESSAGE,
-                "userid" => $USER->id,
-                "createdat" => $now,
-            ]);
-            $response->save($ticket);
-
-            // A normal response is also activity on the ticket.
-            $ticket->set_updatedat($now);
-            $ticket->save();
-
-            $context = \context_system::instance();
-            if ($data->attachment) {
-                $options = [
-                    "subdirs" => true,
-                    "embed" => true,
-                ];
-                file_save_draft_area_files(
-                    $data->attachment,
-                    $context->id,
-                    "local_helpdesk",
-                    "response",
-                    $response->get_id(),
-                    $options
-                );
-            }
-
-            $mail = new ticket_mail();
-            $mail->send_response($ticket, $response);
-
-            if (isset($data->buttonar["resolvedbutton"])) {
-                $ticket->change_status(ticket::STATUS_RESOLVED);
-            }
-            if (isset($data->buttonar["closebutton"])) {
-                $ticket->change_status(ticket::STATUS_CLOSED);
-            }
+            [$ticket, $response] = \local_helpdesk\local\ticket_lock::run((int)$ticket->get_id(),
+                static function(ticket $item) use ($data, $USER): array {
+                    $reply = \local_helpdesk\local\ticket_workflow::reply($item, (int)$USER->id,
+                        $data->message["text"]);
+                    if ($data->attachment) {
+                        file_save_draft_area_files($data->attachment, \context_system::instance()->id,
+                            "local_helpdesk", "response", $reply->get_id(), ["subdirs" => true, "embed" => true]);
+                    }
+                    if (isset($data->buttonar["resolvedbutton"])) {
+                        \local_helpdesk\local\ticket_workflow::apply($item, ticket::STATUS_RESOLVED, (int)$USER->id);
+                    }
+                    if (isset($data->buttonar["closebutton"])) {
+                        \local_helpdesk\local\ticket_workflow::apply($item, ticket::STATUS_CLOSED, (int)$USER->id);
+                    }
+                    return [$item, $reply];
+                });
+            (new ticket_mail())->send_response($ticket, $response);
 
             redirect(new moodle_url("/local/helpdesk/ticket.php?id={$ticket->get_idkey()}"));
         } else {

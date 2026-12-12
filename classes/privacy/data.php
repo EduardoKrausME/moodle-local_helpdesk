@@ -60,6 +60,21 @@ final class data {
                 "resolvedat" => "privacy:metadata:timestamps",
                 "closedat" => "privacy:metadata:timestamps",
                 "remindedat" => "privacy:metadata:timestamps",
+                "departmentid" => "privacy:metadata:departmentid",
+                "teamid" => "privacy:metadata:team_user_teamid",
+                "assigneduserid" => "privacy:metadata:workflowuser",
+                "assignedat" => "privacy:metadata:timestamps",
+            ],
+            "local_helpdesk_ticket_history" => [
+                "ticketid" => "privacy:metadata:ticketid",
+                "userid" => "privacy:metadata:workflowuser",
+                "action" => "privacy:metadata:state",
+                "oldvalue" => "privacy:metadata:workflowvalue",
+                "newvalue" => "privacy:metadata:workflowvalue",
+                "olduserid" => "privacy:metadata:workflowuser",
+                "newuserid" => "privacy:metadata:workflowuser",
+                "reason" => "privacy:metadata:content",
+                "timecreated" => "privacy:metadata:timestamps",
             ],
             "local_helpdesk_response" => [
                 "userid" => "privacy:metadata:response_userid",
@@ -84,7 +99,9 @@ final class data {
                 return true;
             }
         }
-        return false;
+        return $DB->record_exists("local_helpdesk_ticket", ["assigneduserid" => $userid])
+            || $DB->record_exists("local_helpdesk_ticket_history", ["olduserid" => $userid])
+            || $DB->record_exists("local_helpdesk_ticket_history", ["newuserid" => $userid]);
     }
 
     /**
@@ -106,6 +123,9 @@ final class data {
         $tickets = $DB->get_recordset("local_helpdesk_ticket", ["userid" => $userid]);
         foreach ($tickets as $record) {
             $path = array_merge($root, [get_string("tickets", "local_helpdesk"), (string)$record->id]);
+            if ((int)$record->assigneduserid !== $userid) {
+                unset($record->assigneduserid);
+            }
             $writer->export_data($path, $record);
             self::export_files($context, $path, "ticket", (int)$record->id);
         }
@@ -117,6 +137,28 @@ final class data {
             self::export_files($context, $path, "response", (int)$record->id);
         }
         $responses->close();
+        $assignments = $DB->get_records("local_helpdesk_ticket", ["assigneduserid" => $userid],
+            "id", "id, categoryid, departmentid, teamid, assigneduserid, assignedat");
+        if ($assignments) {
+            $writer->export_data(array_merge($root, [get_string("workflowassign", "local_helpdesk")]),
+                (object)["assignments" => array_values($assignments)]);
+        }
+        $history = $DB->get_recordset_select("local_helpdesk_ticket_history",
+            "userid = :actor OR olduserid = :previous OR newuserid = :current",
+            ["actor" => $userid, "previous" => $userid, "current" => $userid]);
+        foreach ($history as $entry) {
+            if ((int)$entry->userid !== $userid) {
+                unset($entry->userid, $entry->reason);
+            }
+            foreach (["olduserid", "newuserid"] as $field) {
+                if ((int)$entry->$field !== $userid) {
+                    unset($entry->$field);
+                }
+            }
+            $writer->export_data(array_merge($root, [get_string("workflowhistory", "local_helpdesk"), (string)$entry->id]),
+                $entry);
+        }
+        $history->close();
     }
 
     /**
@@ -143,12 +185,16 @@ final class data {
      */
     public static function delete_user(int $userid): void {
         global $DB;
-        $transaction = $DB->start_delegated_transaction();
-        $tickets = $DB->get_records("local_helpdesk_ticket", ["userid" => $userid]);
+        $tickets = $DB->get_records("local_helpdesk_ticket", ["userid" => $userid], "id", "id");
         foreach ($tickets as $record) {
             // Deleting an owned conversation also removes its child responses and files.
-            (new ticket($record))->delete();
+            \local_helpdesk\local\ticket_lock::run((int)$record->id, static function(ticket $item) use ($userid) {
+                if ((int)$item->get_userid() === $userid) {
+                    $item->delete();
+                }
+            });
         }
+        $transaction = $DB->start_delegated_transaction();
         $fs = get_file_storage();
         $systemid = context_system::instance()->id;
         $responses = $DB->get_records("local_helpdesk_response", ["userid" => $userid], "", "id");
@@ -157,6 +203,14 @@ final class data {
         }
         $DB->delete_records("local_helpdesk_response", ["userid" => $userid]);
         $DB->delete_records("local_helpdesk_category_user", ["userid" => $userid]);
+        $DB->execute("UPDATE {local_helpdesk_ticket} SET departmentid = NULL
+            WHERE assigneduserid = :userid AND teamid IS NULL", ["userid" => $userid]);
+        $DB->execute("UPDATE {local_helpdesk_ticket} SET assigneduserid = NULL, assignedat = NULL
+            WHERE assigneduserid = :userid", ["userid" => $userid]);
+        $DB->execute("UPDATE {local_helpdesk_ticket_history} SET userid = NULL, reason = NULL
+            WHERE userid = :userid", ["userid" => $userid]);
+        $DB->set_field("local_helpdesk_ticket_history", "olduserid", null, ["olduserid" => $userid]);
+        $DB->set_field("local_helpdesk_ticket_history", "newuserid", null, ["newuserid" => $userid]);
         $roleid = $DB->get_field("role", "id", ["shortname" => "helpdesk"]);
         if ($roleid) {
             role_unassign($roleid, $userid, $systemid, "local_helpdesk", 0);

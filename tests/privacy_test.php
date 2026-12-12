@@ -81,6 +81,37 @@ final class privacy_test extends provider_testcase {
     }
 
     /**
+     * Assigned-agent privacy removes personal identifiers without deleting another user's ticket.
+     *
+     * @covers \local_helpdesk\local\ticket_assignment
+     */
+    public function test_assignee_privacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $agent = $this->getDataGenerator()->create_user();
+        $item = $this->conversation($owner->id);
+        $categoryid = (int)$item->get_categoryid();
+        \local_helpdesk\local\legacy_category_service::change($categoryid, [$agent->id], true);
+        (new \local_helpdesk\local\staff_service())->change($agent->id, "enable");
+        \local_helpdesk\local\ticket_assignment::assign((int)$item->get_id(), $categoryid, 0, (int)$agent->id,
+            \local_helpdesk\local\ticket_history::fingerprint($item));
+        $context = context_user::instance($agent->id);
+        $approved = new approved_contextlist($agent, "local_helpdesk", [$context->id]);
+        provider::export_user_data($approved);
+        $path = [get_string("pluginname", "local_helpdesk"), get_string("workflowassign", "local_helpdesk")];
+        $export = writer::with_context($context)->get_data($path);
+        $this->assertCount(1, $export->assignments);
+        provider::delete_data_for_user($approved);
+        $item->refresh();
+        $this->assertSame(0, $item->get_assigneduserid());
+        $this->assertEquals($owner->id, $item->get_userid());
+        $this->assertFalse($DB->record_exists("local_helpdesk_ticket_history", ["newuserid" => $agent->id]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_ticket_history", ["ticketid" => $item->get_id()]));
+    }
+
+    /**
      * Approved deletion removes owned tickets and attachments, not another conversation.
      */
     public function test_delete_owned_conversation_and_files(): void {

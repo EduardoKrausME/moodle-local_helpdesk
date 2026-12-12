@@ -102,7 +102,7 @@ final class read_tool implements tool_interface {
         switch ($this->operation) {
             case 'list_tickets':
                 $properties = $page + [
-                    'status' => ['type' => 'string', 'enum' => ['open', 'progress', 'resolved', 'closed']],
+                    'status' => ['type' => 'string', 'enum' => ticket::statuses()],
                     'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high', 'urgent']],
                     'categoryid' => ['type' => 'integer', 'minimum' => 1],
                     'userid' => ['type' => 'integer', 'minimum' => 1,

@@ -85,6 +85,14 @@
         &.status-progress {
             background-color: #17a2b8; /* Ciano */
         }
+        &.status-pending {
+            color: #212529;
+            background-color: #ffc107;
+        }
+        &.status-onhold {
+            color: #fff;
+            background-color: #495057;
+        }
         &.status-resolved {
             background-color: #28a745; /* Verde */
         }

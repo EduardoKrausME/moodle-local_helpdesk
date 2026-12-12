@@ -258,6 +258,10 @@ final class department_service {
                     throw new moodle_exception("departmentstale", "local_helpdesk");
                 }
                 if ($departmentid !== $current) {
+                    if ($DB->record_exists_select("local_helpdesk_ticket",
+                            "categoryid = :categoryid AND departmentid IS NOT NULL", ["categoryid" => $categoryid])) {
+                        throw new moodle_exception("workflowroutinglinked", "local_helpdesk");
+                    }
                     if ($DB->record_exists("local_helpdesk_team_cat", ["categoryid" => $categoryid])) {
                         throw new moodle_exception("teamcategorylinked", "local_helpdesk");
                     }

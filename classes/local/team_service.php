@@ -378,6 +378,9 @@ final class team_service {
                 $DB->insert_record("local_helpdesk_team_cat", (object)($params + ["timecreated" => time()]));
                 $this->event(\local_helpdesk\event\team_category_linked::class, $id, ["categoryid" => $categoryid]);
             } else if (!$linked && $exists) {
+                if ($DB->record_exists("local_helpdesk_ticket", $params)) {
+                    throw new moodle_exception("workflowroutinglinked", "local_helpdesk");
+                }
                 $DB->delete_records("local_helpdesk_team_cat", $params);
                 $this->event(\local_helpdesk\event\team_category_unlinked::class, $id, ["categoryid" => $categoryid]);
             }

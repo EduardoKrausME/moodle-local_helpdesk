@@ -60,11 +60,12 @@ class close_tickets extends \core\task\scheduled_task {
         );
 
         foreach ($records as $record) {
-            $ticket = ticket::get_by_id($record->id);
-            if (!$ticket || $ticket->get_status() !== ticket::STATUS_RESOLVED) {
+            try {
+                \local_helpdesk\local\ticket_workflow::close_due((int)$record->id, $cutoff);
+            } catch (\dml_missing_record_exception $exception) {
+                // The ticket was deleted after selection.
                 continue;
             }
-            $ticket->change_status(ticket::STATUS_CLOSED);
         }
     }
 }

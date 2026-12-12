@@ -80,6 +80,14 @@
 .path-local-helpdesk .badge.status-progress {
   background-color: #17a2b8; /* Ciano */
 }
+.path-local-helpdesk .badge.status-pending {
+    color: #212529;
+    background-color: #ffc107;
+}
+.path-local-helpdesk .badge.status-onhold {
+    color: #fff;
+    background-color: #495057;
+}
 .path-local-helpdesk .badge.status-resolved {
   background-color: #28a745; /* Verde */
 }

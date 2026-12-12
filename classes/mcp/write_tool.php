@@ -29,7 +29,9 @@ use context_course;
 use context_system;
 use local_helpdesk\access;
 use local_helpdesk\mail\ticket_mail;
-use local_helpdesk\model\response;
+use local_helpdesk\local\ticket_assignment;
+use local_helpdesk\local\ticket_lock;
+use local_helpdesk\local\ticket_workflow;
 use local_helpdesk\model\ticket;
 use local_mcp\exception\api_exception;
 use local_mcp\security\authenticated_identity;
@@ -143,9 +145,10 @@ final class write_tool extends base_tool {
             case 'update_ticket':
                 return $this->object_schema([
                     'ticketid' => ['type' => 'integer', 'minimum' => 1],
-                    'status' => ['type' => 'string', 'enum' => ['open', 'progress', 'resolved', 'closed']],
+                    'status' => ['type' => 'string', 'enum' => ticket::statuses()],
                     'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high', 'urgent']],
                     'categoryid' => ['type' => 'integer', 'minimum' => 1],
+                    "reason" => ["type" => "string", "maxLength" => 1000, "description" => "Required when reopening."],
                 ], ['ticketid']);
         }
         throw new \coding_exception('Unknown Helpdesk MCP tool.');
@@ -170,7 +173,7 @@ final class write_tool extends base_tool {
     public function preview(array $arguments, authenticated_identity $identity): array {
         $this->validate_input($arguments, $identity);
         $result = ['operation' => $this->get_name(), 'requires_confirmation' => true];
-        foreach (['ticketid', 'categoryid', 'courseid', 'status', 'priority', 'subject'] as $field) {
+        foreach (["ticketid", "categoryid", "courseid", "status", "priority", "subject", "reason"] as $field) {
             if (isset($arguments[$field])) {
                 $result[$field] = $arguments[$field];
             }
@@ -276,8 +279,15 @@ final class write_tool extends base_tool {
                     throw new api_exception('no_changes', 400);
                 }
                 if (isset($arguments['status']) && !in_array($arguments['status'],
-                        ['open', 'progress', 'resolved', 'closed'], true)) {
+                        ticket::statuses(), true)) {
                     throw new api_exception('invalid_status', 400);
+                }
+                if (isset($arguments["status"])) {
+                    try {
+                        ticket_workflow::validate($item, $arguments["status"], $identity->userid, $arguments["reason"] ?? "");
+                    } catch (\moodle_exception $exception) {
+                        throw new api_exception("invalid_transition", 409);
+                    }
                 }
                 if (isset($arguments['priority'])) {
                     self::assert_priority($arguments['priority']);
@@ -351,41 +361,22 @@ final class write_tool extends base_tool {
      * @return array Result.
      */
     private function reply_ticket(array $arguments, authenticated_identity $identity): array {
-        $item = self::require_ticket((int)$arguments['ticketid']);
-        read_tool::assert_ticket_access(
-            (int)$item->get_userid(), $identity, (int)$item->get_courseid(), (int)$item->get_categoryid()
-        );
-        if ($item->get_status() === ticket::STATUS_CLOSED) {
-            throw new api_exception('ticket_closed', 409);
-        }
-        $now = time();
-        $actual = access::ticket_context($item);
-        if (!$actual || !access::can_reply($item, $actual, $identity->userid)) {
-            throw new api_exception("permission_denied", 403);
-        }
-        $issupport = (int)$item->get_userid() !== $identity->userid
-            && access::can_manage_ticket($item, $actual, $identity->userid);
-        if ($issupport && !$item->get_answeredat()) {
-            $item->set_answeredat($now);
-            $item->set_updatedat($now);
-            $item->save();
-        }
-        if ($issupport && $item->get_status() === ticket::STATUS_OPEN) {
-            $item->change_status(ticket::STATUS_PROGRESS);
-        }
-        $reply = new response([
-            'ticketid' => $item->get_id(),
-            'userid' => $identity->userid,
-            'type' => response::TYPE_MESSAGE,
-            'message' => clean_param($arguments['message'], PARAM_CLEANHTML),
-            'createdat' => $now,
-        ]);
-        $reply->save($item);
-        $item->set_updatedat($now);
-        $item->save();
+        $item = self::require_ticket((int)$arguments["ticketid"]);
+        [$item, $reply] = ticket_lock::run((int)$item->get_id(),
+            static function(ticket $fresh) use ($arguments, $identity): array {
+                $context = access::ticket_context($fresh);
+                if (!$context || !access::can_reply($fresh, $context, $identity->userid)) {
+                    throw new api_exception("permission_denied", 403);
+                }
+                if ($fresh->has_closed()) {
+                    throw new api_exception("ticket_closed", 409);
+                }
+                $reply = ticket_workflow::reply($fresh, $identity->userid, clean_param($arguments["message"], PARAM_CLEANHTML));
+                return [$fresh, $reply];
+            });
         (new ticket_mail())->send_response($item, $reply);
-        return ['id' => (int)$reply->get_id(), 'ticketid' => (int)$item->get_id(),
-            'status' => $item->get_status(), 'created' => true];
+        return ["id" => (int)$reply->get_id(), "ticketid" => (int)$item->get_id(),
+            "status" => $item->get_status(), "created" => true];
     }
 
     /**
@@ -396,35 +387,35 @@ final class write_tool extends base_tool {
      * @return array Result.
      */
     private function update_ticket(array $arguments, authenticated_identity $identity): array {
-        global $DB;
         $item = self::require_ticket((int)$arguments["ticketid"]);
-        $actual = access::ticket_context($item);
-        if (!$actual || !access::can_manage_ticket($item, $actual, $identity->userid)
-                || (isset($arguments["categoryid"])
-                    && !access::can_manage_category((int)$arguments["categoryid"], $actual, $identity->userid))) {
-            throw new api_exception("permission_denied", 403);
-        }
-        $transaction = $DB->start_delegated_transaction();
-        $changed = [];
-        if (isset($arguments['status']) && $item->change_status($arguments['status'])) {
-            $changed[] = 'status';
-        }
-        if (isset($arguments['priority']) && $item->change_priority($arguments['priority'])) {
-            $changed[] = 'priority';
-        }
-        if (isset($arguments['categoryid']) &&
-                (int)$item->get_categoryid() !== (int)$arguments['categoryid']) {
-            $item->set_categoryid((int)$arguments['categoryid']);
-            $item->set_updatedat(time());
-            $item->save();
-            $category = $item->get_category();
-            response::create_status($item, get_string('lognewcategory', 'local_helpdesk',
-                s($category->get_name())));
-            $changed[] = 'categoryid';
-        }
-        $transaction->allow_commit();
-        return ['id' => (int)$item->get_id(), 'idkey' => (int)$item->get_idkey(),
-            'status' => $item->get_status(), 'priority' => $item->get_priority(),
-            'categoryid' => (int)$item->get_categoryid(), 'changed' => $changed];
+        return ticket_lock::run((int)$item->get_id(), static function(ticket $fresh) use ($arguments, $identity): array {
+            $actor = $identity->userid;
+            $actual = access::ticket_context($fresh);
+            if (!$actual || !access::can_manage_ticket($fresh, $actual, $actor)
+                    || (isset($arguments["categoryid"])
+                        && !access::can_manage_category((int)$arguments["categoryid"], $actual, $actor))) {
+                throw new api_exception("permission_denied", 403);
+            }
+            $changed = [];
+            if (isset($arguments["status"])) {
+                try {
+                    if (ticket_workflow::apply($fresh, $arguments["status"], $actor, $arguments["reason"] ?? "")) {
+                        $changed[] = "status";
+                    }
+                } catch (\moodle_exception $exception) {
+                    throw new api_exception("invalid_transition", 409);
+                }
+            }
+            if (isset($arguments["priority"]) && $fresh->change_priority($arguments["priority"], $actor)) {
+                $changed[] = "priority";
+            }
+            if (isset($arguments["categoryid"]) && (int)$fresh->get_categoryid() !== (int)$arguments["categoryid"]) {
+                ticket_assignment::apply($fresh, (int)$arguments["categoryid"], 0, 0, $actor, $arguments["reason"] ?? "");
+                $changed[] = "categoryid";
+            }
+            return ["id" => (int)$fresh->get_id(), "idkey" => (int)$fresh->get_idkey(),
+                "status" => $fresh->get_status(), "priority" => $fresh->get_priority(),
+                "categoryid" => (int)$fresh->get_categoryid(), "changed" => $changed];
+        }, isset($arguments["categoryid"]));
     }
 }

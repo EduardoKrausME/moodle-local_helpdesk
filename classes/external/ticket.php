@@ -28,7 +28,9 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use local_helpdesk\model\response;
+use local_helpdesk\local\ticket_assignment;
+use local_helpdesk\local\ticket_lock;
+use local_helpdesk\local\ticket_workflow;
 use local_helpdesk\model\ticket as ticket_model;
 
 /**
@@ -78,7 +80,7 @@ class ticket extends external_api {
      * @return array
      */
     public static function column($idkey, $column, $value) {
-        global $DB;
+        global $USER;
 
         $params = self::validate_parameters(self::column_parameters(), [
             "idkey" => $idkey,
@@ -95,74 +97,30 @@ class ticket extends external_api {
             throw new \invalid_parameter_exception("Ticket not found");
         }
 
-        \local_helpdesk\access::require_manage_ticket($ticket);
-
-        switch ($params["column"]) {
-            case "status":
-                $validstatuses = [
-                    ticket_model::STATUS_OPEN,
-                    ticket_model::STATUS_PROGRESS,
-                    ticket_model::STATUS_RESOLVED,
-                    ticket_model::STATUS_CLOSED,
-                ];
-                if (!in_array($params["value"], $validstatuses, true)) {
-                    throw new \invalid_parameter_exception("Invalid ticket status");
-                }
-
-                if ($params["value"] !== $ticket->get_status()) {
-                    $ticket->change_status($params["value"]);
-                    $savestatus = get_string("lognewstatus", "local_helpdesk", $ticket->get_status_translated());
-                } else {
-                    $savestatus = get_string("lognowupdate", "local_helpdesk");
-                }
-                break;
-
-            case "priority":
-                $validpriorities = [
-                    ticket_model::PRIORITY_LOW,
-                    ticket_model::PRIORITY_MEDIUM,
-                    ticket_model::PRIORITY_HIGH,
-                    ticket_model::PRIORITY_URGENT,
-                ];
-                if (!in_array($params["value"], $validpriorities, true)) {
-                    throw new \invalid_parameter_exception("Invalid ticket priority");
-                }
-
-                if ($params["value"] !== $ticket->get_priority()) {
-                    $ticket->change_priority($params["value"]);
-                    $savestatus = get_string("lognewpriority", "local_helpdesk", $ticket->get_priority_translated());
-                } else {
-                    $savestatus = get_string("lognowupdate", "local_helpdesk");
-                }
-                break;
-
-            case "category":
-                if (!preg_match("/^\\d+$/", $params["value"])) {
-                    throw new \invalid_parameter_exception("Invalid ticket category");
-                }
-                $categoryid = (int)$params["value"];
-                if (!$categoryid || !$DB->record_exists("local_helpdesk_category", ["id" => $categoryid])) {
-                    throw new \invalid_parameter_exception("Invalid ticket category");
-                }
-
-                \local_helpdesk\access::require_manage_ticket($ticket, $categoryid);
-                if ((int)$categoryid !== (int)$ticket->get_categoryid()) {
-                    $ticket->set_categoryid($categoryid);
-                    $ticket->set_updatedat(time());
-                    $ticket->save();
-
-                    $category = $ticket->get_category();
-                    $savestatus = get_string("lognewcategory", "local_helpdesk", s($category->get_name()));
-                    response::create_status($ticket, $savestatus);
-                } else {
-                    $savestatus = get_string("lognowupdate", "local_helpdesk");
-                }
-                break;
-
-            default:
-                throw new \invalid_parameter_exception("Invalid ticket column");
-        }
-
-        return ["status" => $savestatus];
+        return ticket_lock::run((int)$ticket->get_id(), static function(ticket_model $item) use ($params, $USER): array {
+            \local_helpdesk\access::require_manage_ticket($item);
+            $value = $params["value"];
+            switch ($params["column"]) {
+                case "status":
+                    $changed = ticket_workflow::apply($item, $value, (int)$USER->id);
+                    $message = get_string("lognewstatus", "local_helpdesk", $item->get_status_translated());
+                    break;
+                case "priority":
+                    $changed = $item->change_priority($value);
+                    $message = get_string("lognewpriority", "local_helpdesk", $item->get_priority_translated());
+                    break;
+                case "category":
+                    if (!preg_match("/^\d+$/", $value) || (int)$value <= 0) {
+                        throw new \invalid_parameter_exception("Invalid ticket category");
+                    }
+                    $changed = (int)$item->get_categoryid() !== (int)$value
+                        && ticket_assignment::apply($item, (int)$value, 0, 0, (int)$USER->id);
+                    $message = get_string("lognewcategory", "local_helpdesk", s($item->get_category()->get_name()));
+                    break;
+                default:
+                    throw new \invalid_parameter_exception("Invalid ticket column");
+            }
+            return ["status" => $changed ? $message : get_string("lognowupdate", "local_helpdesk")];
+        }, $params["column"] === "category");
     }
 }

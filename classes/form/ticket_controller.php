@@ -120,7 +120,7 @@ class ticket_controller {
      * @throws \moodle_exception
      */
     public function update_ticket($ticketid) {
-        global $PAGE, $OUTPUT, $DB;
+        global $PAGE, $OUTPUT, $USER;
 
         $ticket = ticket::get_by_id($ticketid);
         if (!$ticket) {
@@ -135,29 +135,22 @@ class ticket_controller {
         if ($form->is_cancelled()) {
             redirect(new moodle_url("/local/helpdesk/index.php"));
         } else if ($data = $form->get_data()) {
-            $ticket = ticket::get_by_id($ticketid);
-            if (!$ticket) {
-                throw new \moodle_exception("ticketnotfound", "local_helpdesk");
-            }
-            access::require_manage_ticket($ticket, (int)$data->categoryid);
-            $DB->get_record("local_helpdesk_category", ["id" => (int)$data->categoryid], "id", MUST_EXIST);
-            $ticket->set_subject($data->subject);
-            $ticket->set_categoryid($data->categoryid);
-            $ticket->set_description($data->description["text"]);
-            $ticket->set_priority($data->priority);
-            $ticket->set_updatedat(time());
-
-            $ticket->save();
-
-            $context = context_system::instance();
-            if ($data->attachment) {
-                $options = [
-                    "subdirs" => true,
-                    "embed" => true,
-                ];
-                file_save_draft_area_files($data->attachment, $context->id,
-                    "local_helpdesk", "ticket", $ticket->get_id(), $options);
-            }
+            \local_helpdesk\local\ticket_lock::run((int)$ticket->get_id(),
+                static function(ticket $item) use ($data, $USER) {
+                    access::require_manage_ticket($item, (int)$data->categoryid);
+                    if ((int)$item->get_categoryid() !== (int)$data->categoryid) {
+                        \local_helpdesk\local\ticket_assignment::apply($item, (int)$data->categoryid, 0, 0, (int)$USER->id);
+                    }
+                    $item->set_subject($data->subject);
+                    $item->set_description($data->description["text"]);
+                    $item->change_priority($data->priority);
+                    $item->set_updatedat(time());
+                    $item->save();
+                    if ($data->attachment) {
+                        file_save_draft_area_files($data->attachment, context_system::instance()->id,
+                            "local_helpdesk", "ticket", $item->get_id(), ["subdirs" => true, "embed" => true]);
+                    }
+                }, true);
 
             redirect(new moodle_url("/local/helpdesk/index.php"));
         } else {

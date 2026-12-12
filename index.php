@@ -198,8 +198,10 @@ if ($action == "add") {
         CASE
             WHEN status = 'open'     THEN 1
             WHEN status = 'progress' THEN 2
-            WHEN status = 'resolved' THEN 3
-            WHEN status = 'closed'   THEN 4
+            WHEN status = 'pending'  THEN 3
+            WHEN status = 'onhold'   THEN 4
+            WHEN status = 'resolved' THEN 5
+            WHEN status = 'closed'   THEN 6
             ELSE 5
         END,
         createdat ASC";

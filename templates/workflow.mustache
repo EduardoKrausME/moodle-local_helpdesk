@@ -1,0 +1,150 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/workflow
+
+    Example context (json):
+    {
+        "subject": "Course access", "url": "/local/helpdesk/workflow.php?id=1",
+        "returnurl": "/local/helpdesk/ticket.php?id=1", "id": 1,
+        "canassign": true, "staff": true, "canreopen": false,
+        "categories": [{"id": 1, "name": "Support", "selected": true}],
+        "categoryid": 1, "teamid": 0, "noteam": true,
+        "departmentname": "Technical", "agents": [], "history": []
+    }
+}}
+<div class="local-helpdesk-workflow">
+    <h2>{{#str}}workflowtitle, local_helpdesk{{/str}}: {{subject}}</h2>
+    <p><a href="{{{returnurl}}}">{{#str}}back{{/str}}</a></p>
+    {{#canassign}}
+        <h3>{{#str}}workflowassign, local_helpdesk{{/str}}</h3>
+        <dl>
+            <dt>{{#str}}department, local_helpdesk{{/str}}</dt><dd>{{currentdepartment}}</dd>
+            <dt>{{#str}}teamname, local_helpdesk{{/str}}</dt><dd>{{currentteam}}</dd>
+            <dt>{{#str}}workflowagent, local_helpdesk{{/str}}</dt><dd>{{currentagent}}</dd>
+        </dl>
+        <form method="get" action="{{{url}}}" class="mb-3">
+            <input type="hidden" name="id" value="{{id}}">
+            <div class="form-group">
+                <label for="workflow-category">{{#str}}category, local_helpdesk{{/str}}</label>
+                <select class="form-control" name="categoryid" id="workflow-category">
+                    {{#categories}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/categories}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="workflow-team">{{#str}}teamname, local_helpdesk{{/str}}</label>
+                <select class="form-control" name="teamid" id="workflow-team">
+                    <option value="0" {{#noteam}}selected{{/noteam}}>{{#str}}workflowunassigned, local_helpdesk{{/str}}</option>
+                    {{#teams}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/teams}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="workflow-search">{{#str}}staffsearch, local_helpdesk{{/str}}</label>
+                <input class="form-control" id="workflow-search" name="search" value="{{search}}">
+            </div>
+            <button class="btn btn-secondary" type="submit">{{#str}}workflowpreview, local_helpdesk{{/str}}</button>
+        </form>
+        <form method="post" action="{{{url}}}" class="mb-4">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="assign">
+            <input type="hidden" name="expected" value="{{expected}}">
+            <input type="hidden" name="categoryid" value="{{categoryid}}">
+            <input type="hidden" name="teamid" value="{{teamid}}">
+            <p>{{#str}}department, local_helpdesk{{/str}}: {{departmentname}}</p>
+            <p>{{#str}}workflowpreviewhelp, local_helpdesk{{/str}}</p>
+            <div class="form-group">
+                <label for="workflow-agent">{{#str}}workflowagent, local_helpdesk{{/str}}</label>
+                <select class="form-control" name="assigneduserid" id="workflow-agent">
+                    <option value="0">{{#str}}workflowunassigned, local_helpdesk{{/str}}</option>
+                    {{#agents}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/agents}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="workflow-reason">{{#str}}workflowreason, local_helpdesk{{/str}}</label>
+                <textarea class="form-control" id="workflow-reason" name="reason" maxlength="1000"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}}workflowconfirm, local_helpdesk{{/str}}</button>
+        </form>
+    {{/canassign}}
+    {{#canchangestatus}}
+        <form method="post" action="{{{url}}}" class="mb-4">
+            <h3>{{#str}}workflowchangestatus, local_helpdesk{{/str}}</h3>
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="status">
+            <input type="hidden" name="expected" value="{{expected}}">
+            <div class="form-group">
+                <label for="workflow-status">{{#str}}status, local_helpdesk{{/str}}</label>
+                <select class="form-control" name="status" id="workflow-status">
+                    {{#statusoptions}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/statusoptions}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="workflow-status-reason">{{#str}}workflowreason, local_helpdesk{{/str}}</label>
+                <textarea class="form-control" id="workflow-status-reason" name="reason" maxlength="1000"></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">{{#str}}workflowchangestatus, local_helpdesk{{/str}}</button>
+        </form>
+    {{/canchangestatus}}
+    {{#canclear}}
+        <form method="post" action="{{{url}}}" class="mb-4">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="clear">
+            <input type="hidden" name="expected" value="{{expected}}">
+            <button type="submit" class="btn btn-secondary">{{#str}}workflowclearrouting, local_helpdesk{{/str}}</button>
+        </form>
+    {{/canclear}}
+    {{#canreopen}}
+        <form method="post" action="{{{url}}}" class="mb-4">
+            <h3>{{#str}}workflowreopen, local_helpdesk{{/str}}</h3>
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="reopen">
+            <input type="hidden" name="expected" value="{{expected}}">
+            <div class="form-group">
+                <label for="workflow-reopen-reason">{{#str}}workflowreopenreasonlabel, local_helpdesk{{/str}}</label>
+                <textarea class="form-control" id="workflow-reopen-reason" name="reason" maxlength="1000" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}}workflowreopen, local_helpdesk{{/str}}</button>
+        </form>
+    {{/canreopen}}
+    {{#staff}}
+        <h3>{{#str}}workflowhistory, local_helpdesk{{/str}}</h3>
+        <div class="table-responsive">
+            <table class="generaltable">
+                <thead><tr>
+                    <th scope="col">{{#str}}time{{/str}}</th>
+                    <th scope="col">{{#str}}user{{/str}}</th>
+                    <th scope="col">{{#str}}action{{/str}}</th>
+                    <th scope="col">{{#str}}workflowprevious, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}workflownew, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}workflowreason, local_helpdesk{{/str}}</th>
+                </tr></thead>
+                <tbody>{{#history}}<tr>
+                    <td>{{date}}</td><td>{{actor}}</td><td>{{action}}</td>
+                    <td>{{oldvalue}}{{#oldagent}}<div>{{oldagent}}</div>{{/oldagent}}</td>
+                    <td>{{newvalue}}{{#newagent}}<div>{{newagent}}</div>{{/newagent}}</td>
+                    <td>{{reason}}</td>
+                </tr>{{/history}}</tbody>
+            </table>
+        </div>
+        {{^history}}<p>{{#str}}workflowempty, local_helpdesk{{/str}}</p>{{/history}}
+        {{{paging}}}
+    {{/staff}}
+</div>

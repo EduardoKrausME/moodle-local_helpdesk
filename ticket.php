@@ -95,7 +95,10 @@ if ($action == "delete") {
     if (optional_param("confirm", "", PARAM_TEXT) == md5($ticket->get_id() . sesskey())) {
         require_sesskey();
 
-        $ticket->delete();
+        \local_helpdesk\local\ticket_lock::run((int)$ticket->get_id(), static function(ticket $item) {
+            access::require_manage_ticket($item);
+            $item->delete();
+        });
 
         redirect(new moodle_url("/local/helpdesk/index.php"),
             get_string("deletesuccessticket", "local_helpdesk"), null,
@@ -157,7 +160,7 @@ $requesterdetails = $hasuserdetails ? requester_profile::details($ticket) : [];
 $requestercourses = $hasuserdetails ? requester_profile::courses($ticket) : [];
 
 $templatecontext = [
-    "status_options" => ticket::get_status_options($ticket->get_status()),
+    "status_options" => \local_helpdesk\local\ticket_workflow::options($ticket),
     "priority_options" => ticket::get_priority_options($ticket->get_priority()),
     "category_options" => $categoryoptions,
     "user" => $requesterdetails,
@@ -185,6 +188,9 @@ $templatecontext = [
     "description" => $ticket->get_description(),
 
     "hasticketmanage" => $hasticketmanage,
+    "has_workflow" => $hasticketmanage || ($canreply
+        && in_array($ticket->get_status(), [ticket::STATUS_RESOLVED, ticket::STATUS_CLOSED], true)),
+    "workflowurl" => (new moodle_url("/local/helpdesk/workflow.php", ["id" => $ticket->get_idkey()]))->out(true),
     "can_reply" => $canreply,
     "has_ticketdelete" => $hasticketdelete,
     "delete_url" => new moodle_url("/local/helpdesk/ticket.php", [

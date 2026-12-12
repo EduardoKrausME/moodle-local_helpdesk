@@ -68,16 +68,18 @@ class response_tickets extends \core\task\scheduled_task {
 
         $mail = new ticket_mail();
         foreach ($records as $record) {
-            $ticket = ticket::get_by_id($record->id);
-            if (!$ticket || $ticket->get_answeredat() || $ticket->get_remindedat()) {
-                continue;
-            }
-
             try {
-                $mail->send_unanswered_reminder($ticket);
-                $ticket->set_remindedat(time());
-                $ticket->set_updatedat(time());
-                $ticket->save();
+                \local_helpdesk\local\ticket_lock::run((int)$record->id,
+                    static function(ticket $item) use ($mail, $cutoff) {
+                        if (!in_array($item->get_status(), [ticket::STATUS_OPEN, ticket::STATUS_PROGRESS], true)
+                                || $item->get_createdat() > $cutoff || $item->get_answeredat() || $item->get_remindedat()) {
+                            return;
+                        }
+                        $mail->send_unanswered_reminder($item);
+                        $item->set_remindedat(time());
+                        $item->set_updatedat(time());
+                        $item->save();
+                    });
             } catch (\Throwable $e) {
                 mtrace("Helpdesk reminder failed for ticket {$record->id}: {$e->getMessage()}");
             }

@@ -59,7 +59,7 @@
                 <FIELD NAME="categoryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Ticket category"/>
                 <FIELD NAME="subject" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Ticket title"/>
                 <FIELD NAME="description" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="Detailed description"/>
-                <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="open" SEQUENCE="false" COMMENT="Ticket status (open, progress, resolved, closed)"/>
+                <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="open" SEQUENCE="false" COMMENT="Ticket status (open, progress, pending, onhold, resolved, closed)"/>
                 <FIELD NAME="priority" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="medium" SEQUENCE="false" COMMENT="Priority (low, medium, high, urgent)"/>
                 <FIELD NAME="createdat" TYPE="int" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="Timestamp of ticket creation"/>
                 <FIELD NAME="updatedat" TYPE="int" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="Timestamp of last update"/>
@@ -67,12 +67,19 @@
                 <FIELD NAME="resolvedat" TYPE="int" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Timestamp when it was resolved"/>
                 <FIELD NAME="closedat" TYPE="int" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Timestamp when it was closed"/>
                 <FIELD NAME="remindedat" TYPE="int" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Timestamp when the unanswered reminder was sent"/>
+                <FIELD NAME="departmentid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="teamid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="assigneduserid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="assignedat" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
             </FIELDS>
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
                 <KEY NAME="unique" TYPE="unique" FIELDS="idkey"/>
                 <KEY NAME="userid_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
                 <KEY NAME="categoryid_fk" TYPE="foreign" FIELDS="categoryid" REFTABLE="local_helpdesk_category" REFFIELDS="id"/>
+                <KEY NAME="department_fk" TYPE="foreign" FIELDS="departmentid" REFTABLE="local_helpdesk_department" REFFIELDS="id"/>
+                <KEY NAME="team_fk" TYPE="foreign" FIELDS="teamid" REFTABLE="local_helpdesk_team" REFFIELDS="id"/>
+                <KEY NAME="assigneduser_fk" TYPE="foreign" FIELDS="assigneduserid" REFTABLE="user" REFFIELDS="id"/>
             </KEYS>
         </TABLE>
         <TABLE NAME="local_helpdesk_response" COMMENT="Stores responses to tickets">
@@ -160,6 +167,30 @@
             </KEYS>
             <INDEXES>
                 <INDEX NAME="dept_user" UNIQUE="true" FIELDS="departmentid, userid"/>
+            </INDEXES>
+        </TABLE>
+        <TABLE NAME="local_helpdesk_ticket_history" COMMENT="Structured operational ticket history">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="ticketid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="action" TYPE="char" LENGTH="30" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="oldvalue" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="newvalue" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="olduserid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="newuserid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="reason" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="ticket_fk" TYPE="foreign" FIELDS="ticketid" REFTABLE="local_helpdesk_ticket" REFFIELDS="id"/>
+                <KEY NAME="actor_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+                <KEY NAME="olduser_fk" TYPE="foreign" FIELDS="olduserid" REFTABLE="user" REFFIELDS="id"/>
+                <KEY NAME="newuser_fk" TYPE="foreign" FIELDS="newuserid" REFTABLE="user" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="ticket_time" UNIQUE="false" FIELDS="ticketid, timecreated, id"/>
             </INDEXES>
         </TABLE>
     </TABLES>

@@ -54,6 +54,10 @@ class ticket {
      * progress
      */
     const STATUS_PROGRESS = "progress";
+    /** Waiting for the requester. */
+    const STATUS_PENDING = "pending";
+    /** Waiting for an internal dependency. */
+    const STATUS_ONHOLD = "onhold";
     /**
      * resolved
      */
@@ -93,6 +97,15 @@ class ticket {
     protected $closedat;
     /** @var int */
     protected $remindedat;
+
+    /** @var int|null Operational department. */
+    protected $departmentid;
+    /** @var int|null Operational team. */
+    protected $teamid;
+    /** @var int|null Assigned agent. */
+    protected $assigneduserid;
+    /** @var int|null Assignment timestamp. */
+    protected $assignedat;
 
     /** @var category|null */
     private $category;
@@ -229,6 +242,7 @@ class ticket {
 
         $fs->delete_area_files($context->id, "local_helpdesk", "ticket", $this->id);
         $DB->delete_records("local_helpdesk_response", ["ticketid" => $this->id]);
+        $DB->delete_records("local_helpdesk_ticket_history", ["ticketid" => $this->id]);
         return $DB->delete_records("local_helpdesk_ticket", ["id" => $this->id]);
     }
 
@@ -373,6 +387,10 @@ class ticket {
                 "selected" => $selected === self::STATUS_OPEN ? "selected" : ""],
             ["key" => self::STATUS_PROGRESS, "label" => get_string("status_progress", "local_helpdesk"),
                 "selected" => $selected === self::STATUS_PROGRESS ? "selected" : ""],
+            ["key" => self::STATUS_PENDING, "label" => get_string("status_pending", "local_helpdesk"),
+                "selected" => $selected === self::STATUS_PENDING ? "selected" : ""],
+            ["key" => self::STATUS_ONHOLD, "label" => get_string("status_onhold", "local_helpdesk"),
+                "selected" => $selected === self::STATUS_ONHOLD ? "selected" : ""],
             ["key" => self::STATUS_RESOLVED, "label" => get_string("status_resolved", "local_helpdesk"),
                 "selected" => $selected === self::STATUS_RESOLVED ? "selected" : ""],
             ["key" => self::STATUS_CLOSED, "label" => get_string("status_closed", "local_helpdesk"),
@@ -412,6 +430,10 @@ class ticket {
                 return get_string("status_open", "local_helpdesk");
             case self::STATUS_PROGRESS:
                 return get_string("status_progress", "local_helpdesk");
+            case self::STATUS_PENDING:
+                return get_string("status_pending", "local_helpdesk");
+            case self::STATUS_ONHOLD:
+                return get_string("status_onhold", "local_helpdesk");
             case self::STATUS_RESOLVED:
                 return get_string("status_resolved", "local_helpdesk");
             case self::STATUS_CLOSED:
@@ -594,42 +616,72 @@ class ticket {
      * @return bool
      */
     public function change_status($newstatus) {
-        $validstatuses = [self::STATUS_OPEN, self::STATUS_PROGRESS, self::STATUS_RESOLVED, self::STATUS_CLOSED];
-        if (!in_array($newstatus, $validstatuses, true)) {
-            throw new \invalid_parameter_exception("Invalid ticket status");
+        $changed = \local_helpdesk\local\ticket_workflow::transition((int)$this->id, $newstatus);
+        $this->refresh();
+        return $changed;
+    }
+
+    /**
+     * Reload persisted state after an atomic workflow operation.
+     *
+     * @return void
+     */
+    public function refresh(): void {
+        global $DB;
+        $record = $DB->get_record("local_helpdesk_ticket", ["id" => $this->id], "*", MUST_EXIST);
+        foreach ($record as $key => $value) {
+            if (property_exists($this, $key)) {
+                $this->$key = $value;
+            }
         }
+        $this->category = null;
+        $this->user = null;
+    }
 
-        if ($this->get_status() === $newstatus) {
-            return false;
-        }
+    /**
+     * Current stored operational department.
+     *
+     * @return int
+     */
+    public function get_departmentid(): int {
+        return (int)$this->departmentid;
+    }
 
-        $now = time();
-        $this->set_status($newstatus);
-        $this->set_updatedat($now);
+    /**
+     * Current operational team.
+     *
+     * @return int
+     */
+    public function get_teamid(): int {
+        return (int)$this->teamid;
+    }
 
-        switch ($newstatus) {
-            case self::STATUS_OPEN:
-            case self::STATUS_PROGRESS:
-                $this->resolvedat = 0;
-                $this->closedat = 0;
-                break;
+    /**
+     * Current assigned agent.
+     *
+     * @return int
+     */
+    public function get_assigneduserid(): int {
+        return (int)$this->assigneduserid;
+    }
 
-            case self::STATUS_RESOLVED:
-                $this->resolvedat = $now;
-                $this->closedat = 0;
-                break;
+    /**
+     * Current assignment timestamp.
+     *
+     * @return int
+     */
+    public function get_assignedat(): int {
+        return (int)$this->assignedat;
+    }
 
-            case self::STATUS_CLOSED:
-                $this->closedat = $now;
-                break;
-        }
-
-        $this->save();
-
-        $status = self::status_translated($newstatus);
-        $savestatus = get_string("lognewstatus", "local_helpdesk", $status);
-        response::create_status($this, $savestatus);
-        return true;
+    /**
+     * All supported state identifiers.
+     *
+     * @return string[]
+     */
+    public static function statuses(): array {
+        return [self::STATUS_OPEN, self::STATUS_PROGRESS, self::STATUS_PENDING, self::STATUS_ONHOLD,
+            self::STATUS_RESOLVED, self::STATUS_CLOSED];
     }
 
     /**
@@ -646,11 +698,13 @@ class ticket {
      * change_priority
      *
      * @param $newpriority
+     * @param int|null $actor Explicit author, or current session user.
      * @return bool
      * @throws \coding_exception
      * @throws \invalid_parameter_exception
      */
-    public function change_priority($newpriority) {
+    public function change_priority($newpriority, ?int $actor = null) {
+        global $USER;
         $validpriorities = [self::PRIORITY_LOW, self::PRIORITY_MEDIUM, self::PRIORITY_HIGH, self::PRIORITY_URGENT];
         if (!in_array($newpriority, $validpriorities, true)) {
             throw new \invalid_parameter_exception("Invalid ticket priority");
@@ -666,7 +720,10 @@ class ticket {
 
         $priority = self::priority_translated($newpriority);
         $savestatus = get_string("lognewpriority", "local_helpdesk", $priority);
-        response::create_status($this, $savestatus);
+        (new response([
+            "ticketid" => $this->get_id(), "userid" => $actor ?? (int)($USER->id ?? 0),
+            "type" => response::TYPE_STATUS, "message" => $savestatus, "createdat" => time(),
+        ]))->save($this);
         return true;
     }
 
