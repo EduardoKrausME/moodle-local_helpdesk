@@ -75,6 +75,21 @@ final class automation_rules {
     }
 
     /**
+     * Read both global settings from the same database snapshot, bypassing per-request config caches.
+     *
+     * @return array
+     */
+    public static function state(): array {
+        global $DB;
+        $settings = $DB->get_records_select("config_plugins",
+            "plugin = :plugin AND name IN (:enabled, :generation)",
+            ["plugin" => "local_helpdesk", "enabled" => "automationenabled", "generation" => "automationgeneration"],
+            "", "name, value");
+        return ["enabled" => !empty($settings["automationenabled"]->value),
+            "generation" => (int)($settings["automationgeneration"]->value ?? 0)];
+    }
+
+    /**
      * Supported event types.
      *
      * @return array
@@ -228,12 +243,20 @@ final class automation_rules {
         }
         $lock = self::lock();
         try {
-            if (!$enabled) {
-                $DB->execute("UPDATE {local_helpdesk_auto_rule} SET revision = revision + 1");
-                $DB->execute("UPDATE {local_helpdesk_auto_job} SET outcome = :cancelled, timemodified = :now
-                    WHERE outcome = :pending", ["cancelled" => "cancelled", "now" => time(), "pending" => "pending"]);
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                if (!$enabled) {
+                    $generation = self::state()["generation"] + 1;
+                    set_config("automationgeneration", $generation, "local_helpdesk");
+                    $DB->execute("UPDATE {local_helpdesk_auto_rule} SET revision = revision + 1");
+                    $DB->execute("UPDATE {local_helpdesk_auto_job} SET outcome = :cancelled, timemodified = :now
+                        WHERE outcome = :pending", ["cancelled" => "cancelled", "now" => time(), "pending" => "pending"]);
+                }
+                set_config("automationenabled", (int)$enabled, "local_helpdesk");
+                $transaction->allow_commit();
+            } catch (\Throwable $exception) {
+                $transaction->rollback($exception);
             }
-            set_config("automationenabled", (int)$enabled, "local_helpdesk");
         } finally {
             $lock->release();
         }

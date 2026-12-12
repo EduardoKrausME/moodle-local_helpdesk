@@ -161,12 +161,15 @@ final class data {
                 (object)["rules" => array_values($targets)]);
         }
         $jobs = $DB->get_records_sql(
-            "SELECT j.id, j.ruleid, j.eventtype, j.outcome, j.attempts, j.timecreated, j.timemodified
+            "SELECT j.id, CASE WHEN j.userid = :actor OR (j.userid IS NULL AND r.userid = :author)
+                               THEN j.ruleid ELSE NULL END AS ruleid,
+                    j.eventtype, j.outcome, j.attempts, j.timecreated, j.timemodified
                FROM {local_helpdesk_auto_job} j
-              WHERE j.userid = :userid OR (j.userid IS NULL AND EXISTS
-                    (SELECT 1 FROM {local_helpdesk_auto_rule} r WHERE r.id = j.ruleid AND r.userid = :owner))
+          LEFT JOIN {local_helpdesk_auto_rule} r ON r.id = j.ruleid
+          LEFT JOIN {local_helpdesk_ticket} t ON t.id = j.ticketid
+              WHERE j.userid = :userid OR (j.userid IS NULL AND r.userid = :owner) OR t.userid = :requester
            ORDER BY j.id",
-            ["userid" => $userid, "owner" => $userid]
+            ["actor" => $userid, "author" => $userid, "userid" => $userid, "owner" => $userid, "requester" => $userid]
         );
         if ($jobs) {
             $writer->export_data(array_merge($root, [get_string("automationaudit", "local_helpdesk")]),
@@ -274,29 +277,51 @@ final class data {
                 }
             });
         }
-        $transaction = $DB->start_delegated_transaction();
-        $fs = get_file_storage();
-        $systemid = context_system::instance()->id;
-        $responses = $DB->get_records("local_helpdesk_response", ["userid" => $userid], "", "id");
-        foreach ($responses as $record) {
-            $fs->delete_area_files($systemid, "local_helpdesk", "response", $record->id);
+        $automationlock = \local_helpdesk\local\automation_rules::lock();
+        try {
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                $fs = get_file_storage();
+                $systemid = context_system::instance()->id;
+                $responses = $DB->get_records("local_helpdesk_response", ["userid" => $userid], "", "id, ticketid, type");
+                foreach ($responses as $record) {
+                    if ($record->type === \local_helpdesk\model\response::TYPE_MESSAGE) {
+                        \local_helpdesk\local\automation_dispatcher::discard_source(
+                            (int)$record->ticketid, "reply", (int)$record->id
+                        );
+                    }
+                    $fs->delete_area_files($systemid, "local_helpdesk", "response", $record->id);
+                }
+                $transitions = $DB->get_records_select("local_helpdesk_ticket_history",
+                    "userid = :userid AND action IN (:status, :reopen)",
+                    ["userid" => $userid, "status" => "status", "reopen" => "reopen"], "", "id, ticketid");
+                foreach ($transitions as $record) {
+                    \local_helpdesk\local\automation_dispatcher::discard_source(
+                        (int)$record->ticketid, "transition", (int)$record->id
+                    );
+                }
+                $DB->delete_records("local_helpdesk_response", ["userid" => $userid]);
+                $DB->delete_records("local_helpdesk_canned", ["userid" => $userid]);
+                $DB->delete_records("local_helpdesk_saved_view", ["userid" => $userid]);
+                $DB->delete_records("local_helpdesk_category_user", ["userid" => $userid]);
+                $DB->execute("UPDATE {local_helpdesk_ticket} SET departmentid = NULL
+                    WHERE assigneduserid = :userid AND teamid IS NULL", ["userid" => $userid]);
+                $DB->execute("UPDATE {local_helpdesk_ticket} SET assigneduserid = NULL, assignedat = NULL
+                    WHERE assigneduserid = :userid", ["userid" => $userid]);
+                $DB->execute("UPDATE {local_helpdesk_ticket_history} SET userid = NULL, reason = NULL
+                    WHERE userid = :userid", ["userid" => $userid]);
+                $DB->set_field("local_helpdesk_ticket_history", "olduserid", null, ["olduserid" => $userid]);
+                $DB->set_field("local_helpdesk_ticket_history", "newuserid", null, ["newuserid" => $userid]);
+                $roleid = $DB->get_field("role", "id", ["shortname" => "helpdesk"]);
+                if ($roleid) {
+                    role_unassign($roleid, $userid, $systemid, "local_helpdesk", 0);
+                }
+                $transaction->allow_commit();
+            } catch (\Throwable $exception) {
+                $transaction->rollback($exception);
+            }
+        } finally {
+            $automationlock->release();
         }
-        $DB->delete_records("local_helpdesk_response", ["userid" => $userid]);
-        $DB->delete_records("local_helpdesk_canned", ["userid" => $userid]);
-        $DB->delete_records("local_helpdesk_saved_view", ["userid" => $userid]);
-        $DB->delete_records("local_helpdesk_category_user", ["userid" => $userid]);
-        $DB->execute("UPDATE {local_helpdesk_ticket} SET departmentid = NULL
-            WHERE assigneduserid = :userid AND teamid IS NULL", ["userid" => $userid]);
-        $DB->execute("UPDATE {local_helpdesk_ticket} SET assigneduserid = NULL, assignedat = NULL
-            WHERE assigneduserid = :userid", ["userid" => $userid]);
-        $DB->execute("UPDATE {local_helpdesk_ticket_history} SET userid = NULL, reason = NULL
-            WHERE userid = :userid", ["userid" => $userid]);
-        $DB->set_field("local_helpdesk_ticket_history", "olduserid", null, ["olduserid" => $userid]);
-        $DB->set_field("local_helpdesk_ticket_history", "newuserid", null, ["newuserid" => $userid]);
-        $roleid = $DB->get_field("role", "id", ["shortname" => "helpdesk"]);
-        if ($roleid) {
-            role_unassign($roleid, $userid, $systemid, "local_helpdesk", 0);
-        }
-        $transaction->allow_commit();
     }
 }

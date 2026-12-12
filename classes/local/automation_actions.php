@@ -55,7 +55,7 @@ final class automation_actions {
                 return "unchanged";
             }
             $choice = ticket_distribution::choose($item);
-            if (!$choice) {
+            if (!$choice || ($item->get_teamid() && $item->get_teamid() !== (int)$choice[0]->id)) {
                 return "unchanged";
             }
             [$team, $userid, $cursor] = $choice;

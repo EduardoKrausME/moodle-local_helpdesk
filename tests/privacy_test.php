@@ -59,6 +59,52 @@ final class privacy_test extends provider_testcase {
     }
 
     /**
+     * Erasing a reply author cancels the whole reply-triggered root without removing another user's ticket or rule.
+     *
+     * @covers \local_helpdesk\local\automation_dispatcher
+     * @covers \local_helpdesk\local\automation_engine
+     * @covers \local_helpdesk\local\automation_rules
+     */
+    public function test_automation_reply_source_erasure(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $author = $this->getDataGenerator()->create_user();
+        $item = $this->conversation($owner->id);
+        $role = $this->getDataGenerator()->create_role();
+        $system = context_system::instance();
+        assign_capability("local/helpdesk:ticketmanage", CAP_ALLOW, $role, $system->id);
+        role_assign($role, $author->id, $system->id);
+        $ruleid = \local_helpdesk\local\automation_rules::save(0, [
+            "name" => "Reply priority", "categoryid" => $item->get_categoryid(), "eventtype" => "reply",
+            "matchstatus" => "", "matchpriority" => "", "previousstatus" => "", "unassigned" => 0,
+            "sortorder" => 0, "actiontype" => "priority", "actionvalue" => "high",
+        ], true);
+        \local_helpdesk\local\automation_rules::toggle(true);
+        $this->setUser($author);
+        \local_helpdesk\local\ticket_lock::run((int)$item->get_id(), static function(ticket $fresh) use ($author) {
+            \local_helpdesk\local\ticket_workflow::reply($fresh, (int)$author->id, "Erased public reply");
+        });
+        $this->assertTrue($DB->record_exists("local_helpdesk_auto_job", ["ruleid" => $ruleid]));
+        $this->setAdminUser();
+        $ownercontext = context_user::instance($owner->id);
+        provider::export_user_data(new approved_contextlist($owner, "local_helpdesk", [$ownercontext->id]));
+        $path = [get_string("pluginname", "local_helpdesk"), get_string("automationaudit", "local_helpdesk")];
+        $export = writer::with_context($ownercontext)->get_data($path);
+        $this->assertCount(1, $export->executions);
+        $this->assertNull($export->executions[0]->ruleid);
+        $context = context_user::instance($author->id);
+        provider::delete_data_for_user(new approved_contextlist($author, "local_helpdesk", [$context->id]));
+        $this->assertFalse($DB->record_exists("local_helpdesk_auto_job", ["ruleid" => $ruleid]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_auto_rule", ["id" => $ruleid]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_ticket", ["id" => $item->get_id()]));
+        \local_helpdesk\local\automation_engine::run();
+        $item->refresh();
+        $this->assertSame(ticket::PRIORITY_MEDIUM, $item->get_priority());
+    }
+
+    /**
      * Rule authors and explicit assignment targets are covered by privacy discovery and erasure.
      *
      * @covers \local_helpdesk\local\automation_rules

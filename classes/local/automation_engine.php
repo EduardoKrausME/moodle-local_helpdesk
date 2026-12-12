@@ -42,7 +42,7 @@ final class automation_engine {
         global $DB;
         $lock = automation_rules::lock();
         try {
-            if (!get_config("local_helpdesk", "automationenabled")) {
+            if (!automation_rules::state()["enabled"]) {
                 // Turning off automation cancels pending work, not just its dispatch.
                 $DB->execute("UPDATE {local_helpdesk_auto_job} SET outcome = :cancelled, timemodified = :now
                     WHERE outcome = :pending", ["cancelled" => "cancelled", "now" => time(), "pending" => "pending"]);
@@ -84,16 +84,19 @@ final class automation_engine {
                 }
                 $rule = $DB->get_record("local_helpdesk_auto_rule", ["id" => $current->ruleid]);
                 $outcome = "cancelled";
-                if (get_config("local_helpdesk", "automationenabled") && $rule && $rule->enabled
+                $global = automation_rules::state();
+                if ($global["enabled"] && $rule && $rule->enabled
                         && (int)$rule->revision === (int)$current->revision) {
                     $current->userid = $rule->userid;
                     $state = json_decode($current->snapshot, true, 8, JSON_THROW_ON_ERROR);
-                    $outcome = "skipped";
-                    $fresh = automation_conditions::snapshot($item, $state["previous"]);
-                    if (automation_conditions::matches($rule, $state) && automation_conditions::matches($rule, $fresh)
-                            && ($current->eventtype !== "transition" || $state["status"] === $fresh["status"])) {
-                        $outcome = automation_dispatcher::within($current,
-                            static fn() => automation_actions::execute($item, $rule));
+                    if ((int)($state["generation"] ?? 0) === $global["generation"]) {
+                        $outcome = "skipped";
+                        $fresh = automation_conditions::snapshot($item, $state["previous"]);
+                        if (automation_conditions::matches($rule, $state) && automation_conditions::matches($rule, $fresh)
+                                && ($current->eventtype !== "transition" || $state["status"] === $fresh["status"])) {
+                            $outcome = automation_dispatcher::within($current,
+                                static fn() => automation_actions::execute($item, $rule));
+                        }
                     }
                 }
                 self::finish($current, $outcome);

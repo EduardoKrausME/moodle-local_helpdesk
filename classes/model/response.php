@@ -190,10 +190,21 @@ class response {
      */
     public function delete() {
         global $DB;
-        if ($DB->get_field("local_helpdesk_response", "type", ["id" => $this->id]) === self::TYPE_INTERNAL) {
+        $record = $DB->get_record("local_helpdesk_response", ["id" => $this->id], "id, ticketid, type");
+        if ($record && $record->type === self::TYPE_INTERNAL) {
             throw new \moodle_exception("internalnoteimmutable", "local_helpdesk");
         }
-        return $DB->delete_records("local_helpdesk_response", ["id" => $this->id]);
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            if ($record && $record->type === self::TYPE_MESSAGE) {
+                \local_helpdesk\local\automation_dispatcher::discard_source((int)$record->ticketid, "reply", (int)$record->id);
+            }
+            $result = $DB->delete_records("local_helpdesk_response", ["id" => $this->id]);
+            $transaction->allow_commit();
+            return $result;
+        } catch (\Throwable $exception) {
+            $transaction->rollback($exception);
+        }
     }
 
     /**

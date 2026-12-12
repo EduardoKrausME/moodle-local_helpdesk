@@ -280,6 +280,8 @@ final class automation_test extends advanced_testcase {
     public function test_outbox_rollback(): void {
         global $DB, $USER;
         $this->resetAfterTest();
+        // These tests exercise actual commit/rollback, not the PHPUnit wrapper transaction.
+        $this->preventResetByRollback();
         [$owner, $category] = $this->fixture();
         automation_rules::toggle(true);
         automation_rules::save(0, $this->definition($category, "transition", "priority", "high"), true);
@@ -329,6 +331,8 @@ final class automation_test extends advanced_testcase {
     public function test_capacity_retry(): void {
         global $DB;
         $this->resetAfterTest();
+        // These tests exercise actual commit/rollback, not the PHPUnit wrapper transaction.
+        $this->preventResetByRollback();
         [$owner, $category] = $this->fixture();
         $agent = $this->getDataGenerator()->create_user();
         $departments = new department_service();
@@ -364,6 +368,67 @@ final class automation_test extends advanced_testcase {
         $this->assertSame((int)$agent->id, $waiting->get_assigneduserid());
         $this->assertSame("success", $DB->get_field("local_helpdesk_auto_job", "outcome", ["id" => $job->id]));
         $this->assertEquals(2, $DB->get_field("local_helpdesk_auto_job", "attempts", ["id" => $job->id]));
+    }
+
+    /**
+     * A job inserted by a request that overlapped a global stop cannot run after re-enabling.
+     */
+    public function test_global_generation(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$owner, $category] = $this->fixture();
+        automation_rules::toggle(true);
+        $ruleid = automation_rules::save(0, $this->definition($category, "created", "priority", "urgent"), true);
+        $item = $this->create($owner, $category);
+        $job = $DB->get_record("local_helpdesk_auto_job", ["ruleid" => $ruleid], "*", MUST_EXIST);
+        $this->setAdminUser();
+        automation_rules::toggle(false);
+        $rule = automation_rules::get($ruleid);
+        // Model the late commit of a dispatch that saw the old global generation and the new rule revision.
+        $DB->update_record("local_helpdesk_auto_job", (object)[
+            "id" => $job->id, "outcome" => "pending", "revision" => $rule->revision,
+        ]);
+        automation_rules::toggle(true);
+        automation_engine::run();
+        $item->refresh();
+        $this->assertSame(ticket::PRIORITY_MEDIUM, $item->get_priority());
+        $this->assertSame("cancelled", $DB->get_field("local_helpdesk_auto_job", "outcome", ["id" => $job->id]));
+    }
+
+    /**
+     * Distribution does not transfer a ticket away from its existing team.
+     */
+    public function test_distribution_preserves_existing_team(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$owner, $category] = $this->fixture();
+        $agent = $this->getDataGenerator()->create_user();
+        $departments = new department_service();
+        $department = $departments->save(0, "Automation routing", "", 0);
+        $departments->associate($category, $department, 0, 0);
+        $teams = new team_service();
+        $manual = $teams->save(0, $department, "Manual team", "", 0);
+        $automatic = $teams->save(0, $department, "Automatic team", "", 0);
+        foreach ([$manual, $automatic] as $team) {
+            $teams->set_category($team, $category, true);
+            $teams->add_members($team, [$agent->id]);
+        }
+        (new staff_service())->change($agent->id, "enable");
+        $item = $this->create($owner, $category);
+        $this->setAdminUser();
+        ticket_assignment::assign((int)$item->get_id(), $category, $manual, 0, ticket_history::fingerprint($item));
+        distribution_policy::save($automatic, "roundrobin", 0, distribution_policy::fingerprint($teams->get($automatic)));
+        automation_rules::toggle(true);
+        $ruleid = automation_rules::save(0, $this->definition($category, "reply", "distribute", ""), true);
+        ticket_lock::run((int)$item->get_id(), static function(ticket $fresh) use ($owner) {
+            ticket_workflow::reply($fresh, $owner, "Keep my current team");
+        });
+        automation_engine::run();
+        $item->refresh();
+        $this->assertSame($manual, $item->get_teamid());
+        $this->assertSame(0, $item->get_assigneduserid());
+        $this->assertSame("unchanged", $DB->get_field("local_helpdesk_auto_job", "outcome", ["ruleid" => $ruleid]));
+        $this->assertEquals(0, $teams->get($automatic)->distributioncursor);
     }
 
     /**

@@ -64,7 +64,8 @@ final class automation_dispatcher {
      */
     public static function enqueue(ticket $item, string $event, int $source, string $previous = ""): void {
         global $DB;
-        if (!get_config("local_helpdesk", "automationenabled")) {
+        $global = automation_rules::state();
+        if (!$global["enabled"]) {
             return;
         }
         $parent = self::$parent && (int)self::$parent->ticketid === (int)$item->get_id() ? self::$parent : null;
@@ -72,8 +73,10 @@ final class automation_dispatcher {
         if ($depth >= self::MAX_DEPTH) {
             return;
         }
-        $root = $parent ? $parent->rootkey : hash("sha256", $item->get_id() . ":" . $event . ":" . $source);
+        $root = $parent ? $parent->rootkey : self::root_key((int)$item->get_id(), $event, $source);
         $state = automation_conditions::snapshot($item, $previous);
+        // An originating transaction may overlap a global stop; its generation must not be resurrected.
+        $state["generation"] = $global["generation"];
         $rules = $DB->get_records("local_helpdesk_auto_rule",
             ["enabled" => 1, "eventtype" => $event, "categoryid" => $state["categoryid"]], "sortorder ASC, id ASC");
         foreach ($rules as $rule) {
@@ -88,5 +91,30 @@ final class automation_dispatcher {
                 "attempts" => 0, "nextattempt" => time(), "timecreated" => time(), "timemodified" => time(),
             ]);
         }
+    }
+
+    /**
+     * Derive the same immutable root key for dispatch and privacy erasure.
+     *
+     * @param int $ticketid Ticket.
+     * @param string $event Event type.
+     * @param int $source Durable source ID.
+     * @return string
+     */
+    public static function root_key(int $ticketid, string $event, int $source): string {
+        return hash("sha256", $ticketid . ":" . $event . ":" . $source);
+    }
+
+    /**
+     * Remove the complete chain of an erased public reply or transition source.
+     *
+     * @param int $ticketid Ticket.
+     * @param string $event Event type.
+     * @param int $source Durable source ID.
+     * @return void
+     */
+    public static function discard_source(int $ticketid, string $event, int $source): void {
+        global $DB;
+        $DB->delete_records("local_helpdesk_auto_job", ["rootkey" => self::root_key($ticketid, $event, $source)]);
     }
 }
