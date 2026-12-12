@@ -70,10 +70,21 @@ final class satisfaction {
      * @return bool
      */
     public static function can_review(ticket $item, \stdClass $cycle, int $actor): bool {
+        global $DB;
         $context = access::ticket_context($item);
-        return $context && access::can_manage_ticket($item, $context, $actor)
-            && has_capability("local/helpdesk:viewsatisfaction", $context, $actor)
-            && access::can_manage_category((int)$cycle->categoryid, $context, $actor);
+        if ((int)$cycle->ticketid !== (int)$item->get_id() || !$context
+                || !access::can_manage_ticket($item, $context, $actor)
+                || !has_capability("local/helpdesk:viewsatisfaction", $context, $actor)
+                || !access::can_manage_category((int)$cycle->categoryid, $context, $actor)) {
+            return false;
+        }
+        if (access::can_manage_all($context, $actor)) {
+            return true;
+        }
+        // A category can move departments after an unassigned ticket was resolved.
+        // A scoped grant over the current category must not disclose another department's historical feedback.
+        $category = $DB->get_record("local_helpdesk_category", ["id" => $cycle->categoryid], "id, departmentid");
+        return $category && (int)$category->departmentid === (int)$cycle->departmentid;
     }
 
     /**

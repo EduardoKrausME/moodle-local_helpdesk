@@ -209,6 +209,47 @@ final class satisfaction_test extends advanced_testcase {
     }
 
     /**
+     * Moving an unassigned category does not grant its new department access to historical feedback.
+     */
+    public function test_historical_department_scope(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config("satisfactionenabled", 1, "local_helpdesk");
+        [$item, $owner] = $this->fixture();
+        $categoryid = (int)$item->get_categoryid();
+        $departments = new \local_helpdesk\local\department_service();
+        $old = $departments->save(0, "Original survey department", "", 0);
+        $new = $departments->save(0, "New survey department", "", 0);
+        $departments->associate($categoryid, $old, 0, 1);
+        $this->resolve($item);
+        $this->setUser($owner);
+        satisfaction::submit((int)$item->get_id(), 1, 5, "Historical feedback");
+        $offer = satisfaction_cycle::current($item);
+        $this->assertEquals($old, $offer->departmentid);
+        $this->setAdminUser();
+        $agent = $this->getDataGenerator()->create_user();
+        $role = $this->getDataGenerator()->create_role();
+        $system = context_system::instance();
+        assign_capability("local/helpdesk:ticketassist", CAP_ALLOW, $role, $system->id);
+        assign_capability("local/helpdesk:viewsatisfaction", CAP_ALLOW, $role, $system->id);
+        role_assign($role, $agent->id, $system->id);
+        $DB->insert_record("local_helpdesk_category_user", (object)[
+            "categoryid" => $categoryid, "userid" => $agent->id, "createdat" => time(),
+        ]);
+        $this->setUser($agent);
+        $this->assertTrue(satisfaction::can_review($item, $offer, (int)$agent->id));
+        $this->setAdminUser();
+        $departments->associate($categoryid, $new, $old, 1);
+        $this->assertTrue(satisfaction::can_review($item, $offer, (int)get_admin()->id));
+        $this->setUser($agent);
+        $this->assertTrue(access::can_manage_ticket($item, $system, (int)$agent->id));
+        $this->assertFalse(satisfaction::can_review($item, $offer, (int)$agent->id));
+        $this->assertSame([], satisfaction::presentation($item, ""));
+        $this->setUser($owner);
+        $this->assertCount(1, satisfaction::presentation($item, "")["ratings"]);
+    }
+
+    /**
      * Invite processing is idempotent even when resolved tickets subsequently close.
      */
     public function test_invitation_once(): void {
