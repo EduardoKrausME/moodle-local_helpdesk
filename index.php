@@ -166,112 +166,110 @@ $templatecontext = [
     "has_ticketdelete" => is_siteadmin(),
 ];
 
-{
-    $params = [];
-    if ($findpriority) {
-        $params["priority"] = $findpriority;
+$params = [];
+if ($findpriority) {
+    $params["priority"] = $findpriority;
+}
+if ($findstatus) {
+    if ($findstatus != "all") {
+        $params["status"] = $findstatus;
     }
-    if ($findstatus) {
-        if ($findstatus != "all") {
-            $params["status"] = $findstatus;
-        }
+} else {
+    $params[] = "status NOT IN('resolved','closed')";
+}
+if ($findcategory) {
+    $params["categoryid"] = $findcategory;
+}
+if ($courseid) {
+    $params["courseid"] = $courseid;
+}
+
+if ($canlistothers && $finduser) {
+    $params["userid"] = $finduser;
+}
+
+$order = "
+    CASE
+        WHEN priority = 'urgent' THEN 1
+        WHEN priority = 'high'   THEN 2
+        WHEN priority = 'medium' THEN 3
+        WHEN priority = 'low'    THEN 4
+        ELSE 5
+    END,
+    CASE
+        WHEN status = 'open'     THEN 1
+        WHEN status = 'progress' THEN 2
+        WHEN status = 'pending'  THEN 3
+        WHEN status = 'onhold'   THEN 4
+        WHEN status = 'resolved' THEN 5
+        WHEN status = 'closed'   THEN 6
+        ELSE 5
+    END,
+    createdat ASC";
+
+$wheres = [];
+$bound = [];
+foreach ($params as $key => $value) {
+    if (is_int($key)) {
+        $wheres[] = $value;
     } else {
-        $params[] = "status NOT IN('resolved','closed')";
+        $wheres[] = "{$key} = :{$key}";
+        $bound[$key] = $value;
     }
-    if ($findcategory) {
-        $params["categoryid"] = $findcategory;
-    }
-    if ($courseid) {
-        $params["courseid"] = $courseid;
-    }
+}
+[$scope, $scopeparams] = \local_helpdesk\local\ticket_query::condition($context, (int)$USER->id);
+$wheres[] = $scope;
+$bound += $scopeparams;
+if (isset($search[2])) {
+    $wheres[] = "(" . $DB->sql_like("subject", ":search1", false) . " OR "
+        . $DB->sql_like("description", ":search2", false) . ")";
+    $bound["search1"] = "%" . $DB->sql_like_escape($search) . "%";
+    $bound["search2"] = $bound["search1"];
+}
+$tickets = \local_helpdesk\local\ticket_query::filter(
+    ticket::get_all($wheres, $bound, $order), $context, (int)$USER->id
+);
 
-    if ($canlistothers && $finduser) {
-        $params["userid"] = $finduser;
-    }
-
-    $order = "
-        CASE
-            WHEN priority = 'urgent' THEN 1
-            WHEN priority = 'high'   THEN 2
-            WHEN priority = 'medium' THEN 3
-            WHEN priority = 'low'    THEN 4
-            ELSE 5
-        END,
-        CASE
-            WHEN status = 'open'     THEN 1
-            WHEN status = 'progress' THEN 2
-            WHEN status = 'pending'  THEN 3
-            WHEN status = 'onhold'   THEN 4
-            WHEN status = 'resolved' THEN 5
-            WHEN status = 'closed'   THEN 6
-            ELSE 5
-        END,
-        createdat ASC";
-
-    $wheres = [];
-    $bound = [];
-    foreach ($params as $key => $value) {
-        if (is_int($key)) {
-            $wheres[] = $value;
-        } else {
-            $wheres[] = "{$key} = :{$key}";
-            $bound[$key] = $value;
-        }
-    }
-    [$scope, $scopeparams] = \local_helpdesk\local\ticket_query::condition($context, (int)$USER->id);
-    $wheres[] = $scope;
-    $bound += $scopeparams;
-    if (isset($search[2])) {
-        $wheres[] = "(" . $DB->sql_like("subject", ":search1", false) . " OR "
-            . $DB->sql_like("description", ":search2", false) . ")";
-        $bound["search1"] = "%" . $DB->sql_like_escape($search) . "%";
-        $bound["search2"] = $bound["search1"];
-    }
-    $tickets = \local_helpdesk\local\ticket_query::filter(
-        ticket::get_all($wheres, $bound, $order), $context, (int)$USER->id
-    );
-
-    $profilevalues = [];
-    if ($hasticketmanage && $profilefields->headings()) {
-        foreach ($tickets as $ticket) {
-            $profilevalues[$ticket->get_id()] = $profilefields->for_ticket($ticket);
-        }
-        $templatecontext["profile_filters"] = $profilefields->filters($profilevalues, $profilefilter);
-    }
-
-    /** @var ticket $ticket */
+$profilevalues = [];
+if ($hasticketmanage && $profilefields->headings()) {
     foreach ($tickets as $ticket) {
-        $values = $profilevalues[$ticket->get_id()] ?? [];
-        if (!$profilefields->matches($values, $profilefilter)) {
-            continue;
-        }
-
-        $user = $DB->get_record("user", ["id" => $ticket->get_userid()]);
-        $course = $DB->get_record("course", ["id" => $ticket->get_courseid()], "id, fullname");
-
-        $templatecontext["tickets"][] = [
-            "user_picture" => (new user_picture($user))->get_url($PAGE),
-            "user_fullname" => fullname($user),
-            "profile_columns" => $hasticketmanage ? $profilefields->columns($values) : [],
-            "course_fullname" => $course ? $course->fullname : "",
-            "id" => $ticket->get_id(),
-            "idkey" => $ticket->get_idkey(),
-            "subject" => $ticket->get_subject(),
-            "status" => $ticket->get_status(),
-            "status_translated" => $ticket->get_status_translated(),
-            "priority" => $ticket->get_priority(),
-            "priority_translated" => $ticket->get_priority_translated(),
-            "category" => $ticket->get_categoryid(),
-            "category_translate" => $ticket->get_category()->get_name(),
-            "createdat" => userdate($ticket->get_createdat(), get_string("strftimedatetimeshort", "langconfig")),
-            "can_manage_ticket" => access::can_manage_ticket($ticket, $context),
-            "has_ticketdelete" => is_siteadmin(),
-            "delete_url" => new moodle_url("/local/helpdesk/ticket.php", [
-                "id" => $ticket->get_idkey(),
-                "action" => "delete",
-            ]),
-        ];
+        $profilevalues[$ticket->get_id()] = $profilefields->for_ticket($ticket);
     }
+    $templatecontext["profile_filters"] = $profilefields->filters($profilevalues, $profilefilter);
+}
+
+/** @var ticket $ticket */
+foreach ($tickets as $ticket) {
+    $values = $profilevalues[$ticket->get_id()] ?? [];
+    if (!$profilefields->matches($values, $profilefilter)) {
+        continue;
+    }
+
+    $user = $DB->get_record("user", ["id" => $ticket->get_userid()]);
+    $course = $DB->get_record("course", ["id" => $ticket->get_courseid()], "id, fullname");
+
+    $templatecontext["tickets"][] = [
+        "user_picture" => (new user_picture($user))->get_url($PAGE),
+        "user_fullname" => fullname($user),
+        "profile_columns" => $hasticketmanage ? $profilefields->columns($values) : [],
+        "course_fullname" => $course ? $course->fullname : "",
+        "id" => $ticket->get_id(),
+        "idkey" => $ticket->get_idkey(),
+        "subject" => $ticket->get_subject(),
+        "status" => $ticket->get_status(),
+        "status_translated" => $ticket->get_status_translated(),
+        "priority" => $ticket->get_priority(),
+        "priority_translated" => $ticket->get_priority_translated(),
+        "category" => $ticket->get_categoryid(),
+        "category_translate" => $ticket->get_category()->get_name(),
+        "createdat" => userdate($ticket->get_createdat(), get_string("strftimedatetimeshort", "langconfig")),
+        "can_manage_ticket" => access::can_manage_ticket($ticket, $context),
+        "has_ticketdelete" => is_siteadmin(),
+        "delete_url" => new moodle_url("/local/helpdesk/ticket.php", [
+            "id" => $ticket->get_idkey(),
+            "action" => "delete",
+        ]),
+    ];
 }
 
 \local_helpdesk\output\page::header();
