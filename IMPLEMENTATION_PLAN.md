@@ -58,7 +58,9 @@ Seguir [diretrizes do validador](https://github.com/EduardoKrausME/moodle-plugin
 
 [CI da base](https://github.com/EduardoKrausME/moodle-local_helpdesk/actions/runs/46999525483): concluída com sucesso; quatro jobs MariaDB/PostgreSQL, Moodle 4.5 PHP 8.1 e Moodle 5.3 PHP 8.3. Em todos: PHP lint, PHPMD, validador Moodle, PHPCS, validate, savepoints, PHPUnit e etapa Behat marcados success. Não equivale a execução local nem demonstra cenários Behat próprios. Validação local bloqueada: PHP disponível, checkout completo do validador indisponível; tentativa única de acesso Git retornou Could not resolve host: github.com. Não executar normalizadores mutantes. Documento validado por estrutura, sequência das 15 etapas, escopo, revisão do conteúdo e diff de um arquivo antes do commit. Nova CI somente após publicação; não declarar sucesso antecipado.
 
-## 02 — Departamentos (proposta; não implementada)
+## 02 — Departamentos (implementação autorizada)
+
+Entrega: administração de departamentos e associações com categorias, com interface separada de confirmação acessível a partir das categorias. Nenhum chamado é regravado e nenhuma permissão de atendimento é concedida. A confirmação compara o departamento e a contagem apresentados com os valores atuais; criação de chamados legados não participa do lock de administração, portanto a contagem é um retrato no momento da validação, não um bloqueio da criação de novos chamados. A homologação depende dos resultados reais da CI.
 
 Objetivo: adicionar organização institucional opcional sem transformar categorias em departamentos ou alterar autorização existente silenciosamente. Dependência: 01. A etapa deve habilitar gestão global de departamentos e vínculo categoria/departamento, não equipes, atribuição individual ou novos status.
 

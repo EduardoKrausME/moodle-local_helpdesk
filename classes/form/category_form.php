@@ -65,6 +65,14 @@ class category_form extends \moodleform {
         if (isset($this->_customdata["id"])) {
             /** @var category $category */
             $category = $this->_customdata["category"];
+            if (has_capability("local/helpdesk:departmentmanage", context_system::instance())) {
+                $departmenturl = new \moodle_url("/local/helpdesk/departments.php", [
+                    "action" => "associate", "id" => $category->get_id(),
+                ]);
+                $mform->addElement("html", $OUTPUT->render_from_template("local_helpdesk/department-link", [
+                    "url" => $departmenturl->out(false),
+                ]));
+            }
 
             $data = ["categoryid" => $this->_customdata["id"]];
             $templatecontext = [

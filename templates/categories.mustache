@@ -36,6 +36,7 @@
     <tr>
         <th>{{#str}}categoryname, local_helpdesk{{/str}}</th>
         <th>{{#str}}categorydescription, local_helpdesk{{/str}}</th>
+        {{#has_departmentmanage}}<th scope="col">{{#str}}department, local_helpdesk{{/str}}</th>{{/has_departmentmanage}}
         <th style="white-space: nowrap; width: 100px;">&nbsp;</th>
     </tr>
     </thead>
@@ -44,6 +45,9 @@
         <tr>
             <td>{{name}}</td>
             <td>{{description}}</td>
+            {{#has_departmentmanage}}
+                <td><a href="{{departmenturl}}">{{departmentname}} · {{#str}}edit{{/str}}</a></td>
+            {{/has_departmentmanage}}
             <td style="white-space: nowrap; width: 100px;">
                 <a href="?actionform=edit&amp;id={{id}}" class="badge badge-success">{{#str}}edit{{/str}}</a>
                 {{#has_categorydelete}}

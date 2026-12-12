@@ -1,0 +1,156 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/departments
+    Example context (json):
+    {"url":"/local/helpdesk/departments.php","listurl":"/local/helpdesk/departments.php","categoriesurl":"/local/helpdesk/departments.php?action=categories","newurl":"/local/helpdesk/departments.php?action=new","listing":true,"rows":[{"name":"Support","description":"Technical support","categorycount":2,"sortorder":1,"active":1,"editurl":"/local/helpdesk/departments.php?action=edit&id=1","statusurl":"/local/helpdesk/departments.php?action=deactivate&id=1"}]}
+}}
+
+<div class="local-helpdesk-departments">
+    <h2>{{#str}}departments, local_helpdesk{{/str}}</h2>
+    <p>{{#str}}departmentintro, local_helpdesk{{/str}}</p>
+    <nav aria-label="{{#str}}departments, local_helpdesk{{/str}}" class="mb-3">
+        <a class="btn btn-secondary" href="{{listurl}}">{{#str}}departments, local_helpdesk{{/str}}</a>
+        <a class="btn btn-secondary" href="{{categoriesurl}}">{{#str}}departmentcategories, local_helpdesk{{/str}}</a>
+        {{#canviewtickets}}<a class="btn btn-secondary" href="{{ticketsurl}}">{{#str}}tickets, local_helpdesk{{/str}}</a>{{/canviewtickets}}
+    </nav>
+    {{#listing}}
+        {{^categorylisting}}
+            <p><a class="btn btn-primary" href="{{newurl}}">{{#str}}departmentnew, local_helpdesk{{/str}}</a></p>
+        {{/categorylisting}}
+        <form method="get" action="{{url}}" class="mb-3">
+            <input type="hidden" name="action" value="{{listaction}}">
+            <label for="helpdesk-department-search">{{#str}}departmentsearch, local_helpdesk{{/str}}</label>
+            <div class="d-flex flex-wrap gap-2">
+                <input class="form-control w-auto" id="helpdesk-department-search" name="search" value="{{search}}">
+                <button class="btn btn-secondary" type="submit">{{#str}}search{{/str}}</button>
+            </div>
+        </form>
+        <div class="table-responsive">
+            <table class="generaltable">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#categorylisting}}{{#str}}categoryname, local_helpdesk{{/str}}{{/categorylisting}}
+                            {{^categorylisting}}{{#str}}departmentname, local_helpdesk{{/str}}{{/categorylisting}}</th>
+                        {{#categorylisting}}<th scope="col">{{#str}}department, local_helpdesk{{/str}}</th>{{/categorylisting}}
+                        {{^categorylisting}}
+                            <th scope="col">{{#str}}categorydescription, local_helpdesk{{/str}}</th>
+                            <th scope="col">{{#str}}categories, local_helpdesk{{/str}}</th>
+                            <th scope="col">{{#str}}departmentsortorder, local_helpdesk{{/str}}</th>
+                            <th scope="col">{{#str}}status, local_helpdesk{{/str}}</th>
+                        {{/categorylisting}}
+                        <th scope="col">{{#str}}departmentactions, local_helpdesk{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                        <tr>
+                            <th scope="row">{{name}}</th>
+                            {{#categorylisting}}
+                                <td>{{departmentname}}</td>
+                                <td><a href="{{associateurl}}">{{#str}}departmentassociation, local_helpdesk{{/str}}<span class="sr-only"> {{name}}</span></a></td>
+                            {{/categorylisting}}
+                            {{^categorylisting}}
+                                <td>{{description}}</td>
+                                <td>{{categorycount}}</td>
+                                <td>{{sortorder}}</td>
+                                <td>{{#active}}{{#str}}departmentactive, local_helpdesk{{/str}}{{/active}}
+                                    {{^active}}{{#str}}departmentinactive, local_helpdesk{{/str}}{{/active}}</td>
+                                <td>
+                                    <a href="{{editurl}}">{{#str}}edit{{/str}}<span class="sr-only"> {{name}}</span></a>
+                                    <a class="ms-2" href="{{statusurl}}">
+                                        {{#active}}{{#str}}departmentdeactivate, local_helpdesk{{/str}}{{/active}}
+                                        {{^active}}{{#str}}departmentactivate, local_helpdesk{{/str}}{{/active}}
+                                        <span class="sr-only"> {{name}}</span>
+                                    </a>
+                                </td>
+                            {{/categorylisting}}
+                        </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{^rows}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/rows}}
+        {{{paging}}}
+    {{/listing}}
+    {{#editing}}
+        <h3>{{#isnew}}{{#str}}departmentnew, local_helpdesk{{/str}}{{/isnew}}
+            {{^isnew}}{{#str}}departmentedit, local_helpdesk{{/str}}{{/isnew}}</h3>
+        <form method="post" action="{{url}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="expected" value="{{expected}}">
+            <div class="mb-3">
+                <label for="department-name">{{#str}}departmentname, local_helpdesk{{/str}}</label>
+                <input class="form-control" id="department-name" name="name" required maxlength="255" value="{{name}}">
+            </div>
+            <div class="mb-3">
+                <label for="department-description">{{#str}}categorydescription, local_helpdesk{{/str}}</label>
+                <textarea class="form-control" id="department-description" name="description" rows="4">{{description}}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="department-sortorder">{{#str}}departmentsortorder, local_helpdesk{{/str}}</label>
+                <input class="form-control" type="number" id="department-sortorder" name="sortorder" required min="0" max="2147483647" value="{{sortorder}}">
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}}savechanges{{/str}}</button>
+            <a class="btn btn-secondary" href="{{listurl}}">{{#str}}cancel{{/str}}</a>
+        </form>
+    {{/editing}}
+    {{#changingstatus}}
+        <h3>{{name}}</h3>
+        <p>{{#str}}departmentstatusimpact, local_helpdesk{{/str}}</p>
+        <form method="post" action="{{url}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="{{statusaction}}">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="expected" value="{{expected}}">
+            <input type="hidden" name="confirmed" value="1">
+            <button class="btn btn-primary" type="submit">
+                {{#activate}}{{#str}}departmentactivate, local_helpdesk{{/str}}{{/activate}}
+                {{^activate}}{{#str}}departmentdeactivate, local_helpdesk{{/str}}{{/activate}}
+            </button>
+            <a class="btn btn-secondary" href="{{listurl}}">{{#str}}cancel{{/str}}</a>
+        </form>
+    {{/changingstatus}}
+    {{#associating}}
+        <h3>{{categoryname}}</h3>
+        <p>{{impact}}</p>
+        <form method="post" action="{{url}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="associate">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="expecteddepartment" value="{{expecteddepartment}}">
+            <input type="hidden" name="expectedcount" value="{{expectedcount}}">
+            <div class="mb-3">
+                <label for="department-association">{{#str}}department, local_helpdesk{{/str}}</label>
+                <select class="form-select" id="department-association" name="departmentid">
+                    <option value="0" {{#none}}selected{{/none}}>{{#str}}departmentnone, local_helpdesk{{/str}}</option>
+                    {{#choices}}
+                        <option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}{{#inactive}} ({{#str}}departmentinactive, local_helpdesk{{/str}}){{/inactive}}</option>
+                    {{/choices}}
+                </select>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="department-confirm" name="confirmed" value="1" required>
+                <label class="form-check-label" for="department-confirm">{{#str}}departmentconfirm, local_helpdesk{{/str}}</label>
+            </div>
+            <button class="btn btn-primary" type="submit">{{#str}}savechanges{{/str}}</button>
+            <a class="btn btn-secondary" href="{{categoriesurl}}">{{#str}}cancel{{/str}}</a>
+        </form>
+    {{/associating}}
+</div>

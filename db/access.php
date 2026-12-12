@@ -57,6 +57,12 @@ $capabilities = [
             "manager" => CAP_ALLOW,
         ],
     ],
+    "local/helpdesk:departmentmanage" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_DATALOSS,
+        "archetypes" => [],
+    ],
     "local/helpdesk:categorydelete" => [
         "captype" => "write",
         "contextlevel" => CONTEXT_SYSTEM,

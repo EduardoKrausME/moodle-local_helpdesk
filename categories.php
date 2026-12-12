@@ -50,6 +50,7 @@ local_helpdesk_set_secondarynav();
 
 $templatecontext = [
     "categories" => [],
+    "has_departmentmanage" => has_capability("local/helpdesk:departmentmanage", $context),
     "has_categorydelete" => has_capability("local/helpdesk:categorydelete", $context),
 ];
 
@@ -122,6 +123,11 @@ if ($actionform == "add") {
     die;
 } else {
     $categories = category::get_all();
+    $departmentnames = $templatecontext["has_departmentmanage"] ? $DB->get_records_sql(
+        "SELECT c.id, d.name
+           FROM {local_helpdesk_category} c
+           JOIN {local_helpdesk_department} d ON d.id = c.departmentid"
+    ) : [];
 
     $PAGE->set_title(get_string("categories", "local_helpdesk"));
     $PAGE->set_heading(get_string("categories", "local_helpdesk"));
@@ -132,6 +138,11 @@ if ($actionform == "add") {
             "id" => $category->get_id(),
             "name" => $category->get_name(),
             "description" => $category->get_description(),
+            "departmentname" => $departmentnames[$category->get_id()]->name
+                ?? get_string("departmentnone", "local_helpdesk"),
+            "departmenturl" => (new moodle_url("/local/helpdesk/departments.php", [
+                "action" => "associate", "id" => $category->get_id(),
+            ]))->out(false),
         ];
     }
 }

@@ -40,11 +40,13 @@ class menu {
      */
     public static function get_definition(context $context): array {
         $canmanage = has_capability("local/helpdesk:ticketmanage", $context);
-        if (!$canmanage && !has_capability("local/helpdesk:viewall", $context)) {
+        $canview = $canmanage || has_capability("local/helpdesk:viewall", $context);
+        $candepartment = has_capability("local/helpdesk:departmentmanage", \context_system::instance());
+        if (!$canview && !$candepartment) {
             return [];
         }
 
-        $children = [
+        $children = $canview ? [
             [
                 "title" => get_string("tickets", "local_helpdesk"),
                 "url" => new moodle_url("/local/helpdesk/index.php"),
@@ -54,8 +56,8 @@ class menu {
                 ],
                 "icon" => "confirmation_number",
             ],
-        ];
-        if (has_capability("moodle/site:config", $context)) {
+        ] : [];
+        if ($canview && has_capability("moodle/site:config", $context)) {
             $children[] = [
                 "title" => get_string("categories", "local_helpdesk"),
                 "url" => new moodle_url("/local/helpdesk/categories.php"),
@@ -64,7 +66,16 @@ class menu {
             ];
         }
 
-        if (has_capability("local/kopere_bi:view", $context)) {
+        if ($candepartment) {
+            $children[] = [
+                "title" => get_string("departments", "local_helpdesk"),
+                "url" => new moodle_url("/local/helpdesk/departments.php"),
+                "icon" => "business",
+                "capability" => "local/helpdesk:departmentmanage",
+            ];
+        }
+
+        if ($canview && has_capability("local/kopere_bi:view", $context)) {
             $children[] = [
                 "title" => get_string("report_general_reports_page_title", "local_helpdesk"),
                 "url" => new moodle_url("/local/helpdesk/report.php"),
@@ -78,14 +89,16 @@ class menu {
             "items" => [
                 [
                     "title" => get_string("pluginname", "local_helpdesk"),
-                    "url" => new moodle_url("/local/helpdesk/index.php"),
+                    "url" => new moodle_url($canview ? "/local/helpdesk/index.php" : "/local/helpdesk/departments.php"),
                     "activeurls" => [
                         new moodle_url("/local/helpdesk/index.php"),
                         new moodle_url("/local/helpdesk/ticket.php"),
                         new moodle_url("/local/helpdesk/categories.php"),
+                        new moodle_url("/local/helpdesk/departments.php"),
                     ],
                     "icon" => "support_agent",
-                    "capability" => $canmanage ? "local/helpdesk:ticketmanage" : "local/helpdesk:viewall",
+                    "capability" => $canmanage ? "local/helpdesk:ticketmanage"
+                        : ($canview ? "local/helpdesk:viewall" : "local/helpdesk:departmentmanage"),
                     "children" => $children,
                 ],
             ],

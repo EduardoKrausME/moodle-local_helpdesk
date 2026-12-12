@@ -194,5 +194,35 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026102602, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121100) {
+        $table = new xmldb_table("local_helpdesk_department");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("name", XMLDB_TYPE_CHAR, "255", null, XMLDB_NOTNULL);
+        $table->add_field("description", XMLDB_TYPE_TEXT);
+        $table->add_field("active", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("sortorder", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_index("active_sortorder", XMLDB_INDEX_NOTUNIQUE, ["active", "sortorder"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table("local_helpdesk_category");
+        $field = new xmldb_field("departmentid", XMLDB_TYPE_INTEGER, "10", null, null, null, null, "createdat");
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        // Moodle represents foreign keys with an index; check the index for restartable upgrades.
+        $index = new xmldb_index("department_fk", XMLDB_INDEX_NOTUNIQUE, ["departmentid"]);
+        if (!$dbman->index_exists($table, $index)) {
+            $key = new xmldb_key("department_fk", XMLDB_KEY_FOREIGN, ["departmentid"],
+                "local_helpdesk_department", ["id"]);
+            $dbman->add_key($table, $key);
+        }
+        upgrade_plugin_savepoint(true, 2026121100, "local", "helpdesk");
+    }
+
     return true;
 }
