@@ -90,12 +90,15 @@ class ticket_mail {
 
         $kopereevent->message = get_string("mailticket_create_message", "local_helpdesk");
         $sendevents->set_event_info($kopereevent);
-        $categoryusers = category_users::get_all(null, ["categoryid" => $ticket->get_categoryid()]);
+        $categoryusers = $this->authorised_recipients($ticket);
         $sendevents->send_mail($ticket, $categoryusers);
 
         $kopereevent->message = get_string("mailticket_user_message", "local_helpdesk");
         $sendevents->set_event_info($kopereevent);
-        $sendevents->send_mail($ticket, [new category_users(["userid" => $ticket->get_userid()])]);
+        $context = \local_helpdesk\access::ticket_context($ticket);
+        if ($context && \local_helpdesk\access::can_view_ticket($ticket, $context, (int)$ticket->get_userid())) {
+            $sendevents->send_mail($ticket, [new category_users(["userid" => $ticket->get_userid()])]);
+        }
     }
 
     /**
@@ -115,12 +118,15 @@ class ticket_mail {
 
         $kopereevent->message = get_string("mailticket_update_message", "local_helpdesk");
         $sendevents->set_event_info($kopereevent);
-        $categoryusers = category_users::get_all(null, ["categoryid" => $ticket->get_categoryid()]);
+        $categoryusers = $this->authorised_recipients($ticket);
         $sendevents->send_mail($ticket, $categoryusers);
 
         $kopereevent->message = get_string("mailticket_user_message", "local_helpdesk");
         $sendevents->set_event_info($kopereevent);
-        $sendevents->send_mail($ticket, [new category_users(["userid" => $ticket->get_userid()])]);
+        $context = \local_helpdesk\access::ticket_context($ticket);
+        if ($context && \local_helpdesk\access::can_view_ticket($ticket, $context, (int)$ticket->get_userid())) {
+            $sendevents->send_mail($ticket, [new category_users(["userid" => $ticket->get_userid()])]);
+        }
     }
 
     /**
@@ -140,7 +146,25 @@ class ticket_mail {
         $kopereevent->message = get_string("mailticket_reminder_message", "local_helpdesk");
         $sendevents->set_event_info($kopereevent);
 
-        $categoryusers = category_users::get_all(null, ["categoryid" => $ticket->get_categoryid()]);
+        $categoryusers = $this->authorised_recipients($ticket);
         $sendevents->send_mail($ticket, $categoryusers);
     }
+
+    /**
+     * Preserve category recipient configuration while enforcing actual ticket access.
+     *
+     * @param ticket $ticket Ticket.
+     * @return array
+     */
+    private function authorised_recipients(ticket $ticket): array {
+        $context = \local_helpdesk\access::ticket_context($ticket);
+        if (!$context) {
+            return [];
+        }
+        $recipients = category_users::get_all(null, ["categoryid" => $ticket->get_categoryid()]);
+        return array_filter($recipients, static function(category_users $recipient) use ($ticket, $context): bool {
+            return \local_helpdesk\access::can_view_ticket($ticket, $context, $recipient->get_userid());
+        });
+    }
+
 }

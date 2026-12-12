@@ -57,6 +57,25 @@ $capabilities = [
             "manager" => CAP_ALLOW,
         ],
     ],
+    "local/helpdesk:ticketassist" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_PERSONAL,
+        "archetypes" => [],
+    ],
+    "local/helpdesk:agentmanage" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_PERSONAL | RISK_DATALOSS,
+        "archetypes" => [],
+    ],
+    "local/helpdesk:reportall" => [
+        "captype" => "read",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_PERSONAL,
+        "clonepermissionsfrom" => "local/helpdesk:ticketmanage",
+        "archetypes" => [],
+    ],
     "local/helpdesk:teammanage" => [
         "captype" => "write",
         "contextlevel" => CONTEXT_SYSTEM,

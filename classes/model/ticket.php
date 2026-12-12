@@ -183,16 +183,32 @@ class ticket {
             return $DB->update_record("local_helpdesk_ticket", $this->to_record());
         }
 
-        $this->idkey = date("Ym") . substr("" . time(), -6);
         $this->answeredat = (int)($this->answeredat ?? 0);
         $this->resolvedat = (int)($this->resolvedat ?? 0);
         $this->closedat = (int)($this->closedat ?? 0);
         $this->remindedat = (int)($this->remindedat ?? 0);
 
-        $record = $this->to_record();
-        unset($record->id);
-        $this->id = $DB->insert_record("local_helpdesk_ticket", $record);
-        return $this->id;
+        // Serialise public key allocation to avoid collisions when tickets are created in the same second.
+        $lock = \core\lock\lock_config::get_lock_factory("local_helpdesk_ticket")->get_lock("idkey", 10);
+        if (!$lock) {
+            throw new \moodle_exception("ticketkeybusy", "local_helpdesk");
+        }
+        try {
+            $prefix = date("Ym");
+            $suffix = (int)substr((string)time(), -6);
+            for ($attempt = 0; $attempt < 1000000; $attempt++) {
+                $this->idkey = $prefix . str_pad((string)(($suffix + $attempt) % 1000000), 6, "0", STR_PAD_LEFT);
+                if (!$DB->record_exists("local_helpdesk_ticket", ["idkey" => $this->idkey])) {
+                    $record = $this->to_record();
+                    unset($record->id);
+                    $this->id = $DB->insert_record("local_helpdesk_ticket", $record);
+                    return $this->id;
+                }
+            }
+            throw new \moodle_exception("ticketkeybusy", "local_helpdesk");
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

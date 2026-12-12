@@ -43,8 +43,8 @@ class page {
 
         $context = $context ?? $PAGE->context;
         return class_exists(layout::class)
-            && (has_capability("local/helpdesk:ticketmanage", $context)
-                || has_capability("local/helpdesk:viewall", $context))
+            && (\local_helpdesk\access::can_view_all($context)
+                || \local_helpdesk\access::has_scoped_access($context))
             && has_capability("local/kopere_dashboard:view", context_system::instance());
     }
 

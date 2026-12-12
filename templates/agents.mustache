@@ -1,0 +1,120 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/agents
+    Example context (json):
+    {"listing":true,"url":"/local/helpdesk/agents.php","listurl":"/local/helpdesk/agents.php","rows":[{"name":"Agent","username":"agent","active":true,"global":false,"scoped":true,"editurl":"/local/helpdesk/agents.php?userid=5"}]}
+}}
+
+<div class="local-helpdesk-agents">
+    <h2>{{#str}}agents, local_helpdesk{{/str}}</h2>
+    <p>{{#str}}staffintro, local_helpdesk{{/str}}</p>
+    {{#listing}}
+        <form method="get" action="{{url}}" class="mb-3">
+            <label for="staff-search">{{#str}}staffsearch, local_helpdesk{{/str}}</label>
+            <input class="form-control" id="staff-search" name="search" value="{{search}}">
+            <button type="submit" class="btn btn-secondary mt-2">{{#str}}search{{/str}}</button>
+        </form>
+        <div class="table-responsive"><table class="generaltable">
+            <thead><tr><th scope="col">{{#str}}fullname{{/str}}</th>
+                <th scope="col">{{#str}}username{{/str}}</th><th scope="col">{{#str}}status, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}staffglobal, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}staffscoped, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}departmentactions, local_helpdesk{{/str}}</th></tr></thead>
+            <tbody>{{#rows}}<tr><th scope="row">{{name}}</th><td>{{username}}</td>
+                <td>{{#active}}{{#str}}departmentactive, local_helpdesk{{/str}}{{/active}}{{^active}}{{#str}}departmentinactive, local_helpdesk{{/str}}{{/active}}</td>
+                <td>{{#global}}{{#str}}yes{{/str}}{{/global}}{{^global}}{{#str}}no{{/str}}{{/global}}</td>
+                <td>{{#scoped}}{{#str}}yes{{/str}}{{/scoped}}{{^scoped}}{{#str}}no{{/str}}{{/scoped}}</td>
+                <td><a href="{{{editurl}}}">{{#str}}edit{{/str}}<span class="sr-only"> {{name}}</span></a></td></tr>{{/rows}}</tbody>
+        </table></div>
+        {{^rows}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/rows}}
+        {{{paging}}}
+    {{/listing}}
+    {{#detail}}
+        <p><a href="{{{listurl}}}">{{#str}}agents, local_helpdesk{{/str}}</a></p>
+        <h3>{{name}}</h3>
+        <p>{{#str}}staffstatuswarning, local_helpdesk{{/str}}</p>
+        <dl>
+            <dt>{{#str}}staffglobal, local_helpdesk{{/str}}</dt><dd>{{#global}}{{#str}}yes{{/str}}{{/global}}{{^global}}{{#str}}no{{/str}}{{/global}}</dd>
+            <dt>{{#str}}staffreadonly, local_helpdesk{{/str}}</dt><dd>{{#readonly}}{{#str}}yes{{/str}}{{/readonly}}{{^readonly}}{{#str}}no{{/str}}{{/readonly}}</dd>
+            <dt>{{#str}}staffscoped, local_helpdesk{{/str}}</dt><dd>{{#scoped}}{{#str}}yes{{/str}}{{/scoped}}{{^scoped}}{{#str}}no{{/str}}{{/scoped}}</dd>
+            <dt>{{#str}}staffowned, local_helpdesk{{/str}}</dt><dd>{{#owned}}{{#str}}yes{{/str}}{{/owned}}{{^owned}}{{#str}}no{{/str}}{{/owned}}</dd>
+        </dl>
+        {{#canroles}}
+            {{#owned}}<form method="post" action="{{url}}" class="mb-3">
+                <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="userid" value="{{staffuserid}}">
+                <input type="hidden" name="action" value="disable">
+                <label><input type="checkbox" name="confirmed" value="1" required> {{#str}}staffconfirm, local_helpdesk{{/str}}</label>
+                <button class="btn btn-secondary" type="submit">{{#str}}staffdisable, local_helpdesk{{/str}}</button>
+            </form>{{/owned}}
+            {{^owned}}{{#eligible}}<form method="post" action="{{url}}" class="mb-3">
+                <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="userid" value="{{staffuserid}}">
+                <input type="hidden" name="action" value="enable">
+                <label><input type="checkbox" name="confirmed" value="1" required> {{#str}}staffconfirm, local_helpdesk{{/str}}</label>
+                <button class="btn btn-primary" type="submit">{{#str}}staffenable, local_helpdesk{{/str}}</button>
+            </form>{{/eligible}}{{/owned}}
+        {{/canroles}}
+        <h3>{{#str}}staffcategories, local_helpdesk{{/str}}</h3>
+        <ul>{{#categories}}<li>{{name}}</li>{{/categories}}</ul>
+        {{^categories}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/categories}}
+        <h3>{{#str}}teams, local_helpdesk{{/str}}</h3>
+        <div class="table-responsive"><table class="generaltable">
+            <thead><tr><th scope="col">{{#str}}teamname, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}department, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}status, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}departmentactions, local_helpdesk{{/str}}</th></tr></thead>
+            <tbody>{{#teams}}<tr><th scope="row">{{name}}</th><td>{{departmentname}}</td>
+                <td>{{#active}}{{#str}}departmentactive, local_helpdesk{{/str}}{{/active}}{{^active}}{{#str}}departmentinactive, local_helpdesk{{/str}}{{/active}} ·
+                    {{#supervisor}}{{#str}}staffsupervisor, local_helpdesk{{/str}}{{/supervisor}}{{^supervisor}}{{#str}}staffagent, local_helpdesk{{/str}}{{/supervisor}}</td>
+                <td>{{#canchange}}<form method="post" action="{{url}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="userid" value="{{staffuserid}}">
+                    <input type="hidden" name="action" value="{{action}}"><input type="hidden" name="scopeid" value="{{scopeid}}">
+                    <button type="submit" class="btn btn-secondary">
+                        {{#supervisor}}{{#str}}staffunsupervise, local_helpdesk{{/str}}{{/supervisor}}{{^supervisor}}{{#str}}staffsupervise, local_helpdesk{{/str}}{{/supervisor}}
+                        <span class="sr-only"> {{name}}</span></button>
+                </form>{{/canchange}}</td></tr>{{/teams}}</tbody>
+        </table></div>
+        {{^teams}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/teams}}
+        <h3>{{#str}}departments, local_helpdesk{{/str}}</h3>
+        <div class="table-responsive"><table class="generaltable">
+            <thead><tr><th scope="col">{{#str}}department, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}staffmanager, local_helpdesk{{/str}}</th><th scope="col">{{#str}}departmentactions, local_helpdesk{{/str}}</th></tr></thead>
+            <tbody>{{#departments}}<tr><th scope="row">{{name}}{{^active}} ({{#str}}departmentinactive, local_helpdesk{{/str}}){{/active}}</th>
+                <td>{{#manager}}{{#str}}yes{{/str}}{{/manager}}{{^manager}}{{#str}}no{{/str}}{{/manager}}</td>
+                <td>{{#canchange}}<form method="post" action="{{url}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="userid" value="{{staffuserid}}">
+                    <input type="hidden" name="action" value="{{action}}"><input type="hidden" name="scopeid" value="{{scopeid}}">
+                    <button type="submit" class="btn btn-secondary">
+                        {{#manager}}{{#str}}staffunmanage, local_helpdesk{{/str}}{{/manager}}{{^manager}}{{#str}}staffmanage, local_helpdesk{{/str}}{{/manager}}
+                        <span class="sr-only"> {{name}}</span></button>
+                </form>{{/canchange}}</td></tr>{{/departments}}</tbody>
+        </table></div>
+        {{#canroles}}
+            <h3>{{#str}}staffmigration, local_helpdesk{{/str}}</h3>
+            <p>{{#str}}staffmigrationwarning, local_helpdesk{{/str}}</p>
+            <ul>{{#assignments}}<li>{{#str}}staffassignment, local_helpdesk{{/str}} {{assignmentid}} —
+                {{#manual}}{{#str}}staffmanual, local_helpdesk{{/str}}{{/manual}}{{^manual}}{{#str}}staffpluginorigin, local_helpdesk{{/str}}{{/manual}}</li>{{/assignments}}</ul>
+            {{#canmigrate}}<form method="post" action="{{url}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="userid" value="{{staffuserid}}">
+                <input type="hidden" name="action" value="migrate"><input type="hidden" name="expected" value="{{expected}}">
+                <label><input type="checkbox" name="confirmed" value="1" required> {{#str}}staffconfirm, local_helpdesk{{/str}}</label>
+                <button type="submit" class="btn btn-primary">{{#str}}staffmigrate, local_helpdesk{{/str}}</button>
+            </form>{{/canmigrate}}
+            {{^canmigrate}}<p>{{#str}}staffmigrationunavailable, local_helpdesk{{/str}}</p>{{/canmigrate}}
+        {{/canroles}}
+    {{/detail}}
+</div>

@@ -22,8 +22,6 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use core\navigation\views\secondary;
-
 /**
  * Keep the legacy Helpdesk navigation in sync with the primary navigation hook.
  *
@@ -98,59 +96,8 @@ function local_helpdesk_pluginfile($course, $cm, context $context, $filearea, $a
     $fs = get_file_storage();
     $file = $fs->get_file($context->id, "local_helpdesk", $filearea, $itemid, $filepath, $filename);
     if ($file) {
-        send_stored_file($file, 86400, 0, $forcedownload, $options);
+        send_stored_file($file, 0, 0, $forcedownload, $options);
         return true;
     }
     return false;
-}
-
-/**
- * Function local_helpdesk_set_secondarynav
- *
- * @throws \core\exception\moodle_exception
- * @throws coding_exception
- * @throws dml_exception
- */
-function local_helpdesk_set_secondarynav() {
-    global $PAGE;
-
-    if (\local_helpdesk\output\page::uses_dashboard()) {
-        return;
-    }
-
-    $PAGE->set_secondarynav(local_helpdesk_get_navigation());
-    $PAGE->set_secondary_navigation(true);
-    $PAGE->set_secondary_active_tab("helpdesk");
-}
-
-/**
- * Builds a secondary navigation for all admin screens
- *
- * @return secondary
- * @throws \core\exception\moodle_exception
- * @throws coding_exception
- * @throws dml_exception
- */
-function local_helpdesk_get_navigation() {
-    global $PAGE;
-
-    $nav = new secondary($PAGE);
-
-    $surl = new moodle_url("/local/helpdesk/", []);
-    $nav->add_node($nav::create(get_string("tickets", "local_helpdesk"), $surl));
-
-    $surl = new moodle_url("/local/helpdesk/categories.php", []);
-    $nav->add_node($nav::create(get_string("categories", "local_helpdesk"), $surl));
-
-    if (has_capability("local/helpdesk:departmentmanage", context_system::instance())) {
-        $surl = new moodle_url("/local/helpdesk/departments.php");
-        $nav->add_node($nav::create(get_string("departments", "local_helpdesk"), $surl));
-    }
-
-    if (has_capability("local/kopere_dashboard:view", context_system::instance())) {
-        $surl = new moodle_url("/local/helpdesk/report.php");
-        $nav->add_node($nav::create(get_string("report_general_reports_page_title", "local_helpdesk"), $surl));
-    }
-
-    return $nav;
 }

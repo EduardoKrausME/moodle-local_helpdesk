@@ -35,7 +35,10 @@ class capabilities_provider {
      */
     public static function get_capabilities(): array {
         $definitions = [];
-        $names = ["view", "viewall", "ticketmanage", "categorymanage", "categorydelete", "departmentmanage", "teammanage"];
+        $names = [
+            "view", "viewall", "ticketmanage", "categorymanage", "categorydelete", "departmentmanage", "teammanage",
+            "ticketassist", "agentmanage", "reportall",
+        ];
         foreach ($names as $name) {
             $capability = "local/helpdesk:{$name}";
             $description = get_string("helpdesk:{$name}", "local_helpdesk");

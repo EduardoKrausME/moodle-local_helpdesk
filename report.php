@@ -27,8 +27,14 @@ use local_helpdesk\util\reports;
 require_once("../../config.php");
 
 require_login();
-
+$context = context_system::instance();
+require_capability("local/helpdesk:reportall", $context);
+require_capability("local/kopere_bi:view", $context);
+if (!reports::has_page_access()) {
+    throw new moodle_exception("staffbiupgrade", "local_helpdesk");
+}
 reports::check_instaled();
+reports::protect_existing();
 
 $surl = new moodle_url("/local/kopere_bi/index.php", ["classname" => "dashboard", "method" => "start"]);
 redirect($surl);

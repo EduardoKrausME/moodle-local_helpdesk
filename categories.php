@@ -46,7 +46,7 @@ require_capability("local/helpdesk:ticketmanage", $context);
 \local_helpdesk\output\page::start();
 
 // Add HelpDesk secondary nav.
-local_helpdesk_set_secondarynav();
+\local_helpdesk\navigation::set_secondarynav();
 
 $templatecontext = [
     "categories" => [],

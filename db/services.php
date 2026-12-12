@@ -32,7 +32,7 @@ $functions = [
         "description" => "Saves the column of the ticket",
         "type" => "write",
         "ajax" => true,
-        "capabilities" => "local/helpdesk:ticketmanage",
+        "capabilities" => "local/helpdesk:ticketmanage,local/helpdesk:ticketassist",
     ],
     "local_helpdesk_ai_tickets" => [
         "classpath" => "local/helpdesk/classes/external/ai.php",
@@ -41,6 +41,6 @@ $functions = [
         "description" => "Generate a suggested ticket response through AI Bridge",
         "type" => "read",
         "ajax" => true,
-        "capabilities" => "local/helpdesk:ticketmanage",
+        "capabilities" => "local/helpdesk:ticketmanage,local/helpdesk:ticketassist",
     ],
 ];

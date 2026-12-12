@@ -61,8 +61,12 @@ class response_controller {
         if ($form->is_cancelled()) {
             redirect(new moodle_url("/local/helpdesk/ticket.php?id={$ticket->get_idkey()}"));
         } else if ($data = $form->get_data()) {
+            $ticket = ticket::get_by_id($ticket->get_id());
+            if (!$ticket || !access::can_reply($ticket, $context) || $ticket->get_status() === ticket::STATUS_CLOSED) {
+                throw new \required_capability_exception($context, "local/helpdesk:view", "nopermissions", "");
+            }
             $now = time();
-            $issupportreply = $hasticketmanage && (int)$ticket->get_userid() !== (int)$USER->id;
+            $issupportreply = access::can_manage_ticket($ticket, $context) && (int)$ticket->get_userid() !== (int)$USER->id;
 
             // Answeredat means the first real message from support, not a user reply or a status log.
             if ($issupportreply && !$ticket->get_answeredat()) {

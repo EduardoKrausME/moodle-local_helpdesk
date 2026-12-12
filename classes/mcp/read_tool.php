@@ -134,7 +134,8 @@ final class read_tool implements tool_interface {
      * @return string Result.
      */
     public function get_required_capability(): string {
-        return $this->operation === 'ticket_stats' ? 'local/helpdesk:ticketmanage' : 'local/helpdesk:view';
+        // The MCP gateway accepts one capability. Operation-specific rights are checked below.
+        return "local/helpdesk:view";
     }
 
     /**
@@ -155,6 +156,10 @@ final class read_tool implements tool_interface {
      * @return array Result.
      */
     public function execute(array $arguments, authenticated_identity $identity): array {
+        if (!access::eligible($identity->userid)
+                || !has_capability("local/helpdesk:view", context_system::instance(), $identity->userid)) {
+            throw new api_exception("permission_denied", 403);
+        }
         switch ($this->operation) {
             case 'list_tickets':
                 return $this->list_tickets($arguments, $identity);
@@ -163,7 +168,7 @@ final class read_tool implements tool_interface {
             case 'list_categories':
                 return $this->list_categories();
             case 'ticket_stats':
-                return $this->ticket_stats();
+                return $this->ticket_stats($identity);
         }
         throw new \coding_exception('Unknown Helpdesk MCP tool.');
     }
@@ -174,21 +179,14 @@ final class read_tool implements tool_interface {
      * @param int $ownerid Parameter value.
      * @param authenticated_identity $identity Authenticated MCP user.
      * @param int $courseid Parameter value.
+     * @param int $categoryid Category for the scoped authority check.
      * @return void Result.
      */
     public static function assert_ticket_access(int $ownerid, authenticated_identity $identity,
-            int $courseid = 0): void {
-        $support = $ownerid !== $identity->userid;
-        if ($support && !access::can_view_all(context_system::instance(), $identity->userid)) {
-            throw new api_exception('permission_denied', 403);
-        }
-        if ($courseid) {
-            $context = \context_course::instance($courseid, MUST_EXIST);
-            $allowed = access::can_view_all($context, $identity->userid)
-                || (!$support && has_capability('local/helpdesk:view', $context, $identity->userid));
-            if (!$allowed) {
-                throw new api_exception('permission_denied', 403);
-            }
+            int $courseid = 0, int $categoryid = 0): void {
+        $item = new ticket(["userid" => $ownerid, "courseid" => $courseid, "categoryid" => $categoryid]);
+        if (!access::can_view_ticket($item, context_system::instance(), $identity->userid)) {
+            throw new api_exception("permission_denied", 403);
         }
     }
 
@@ -215,18 +213,16 @@ final class read_tool implements tool_interface {
     private function list_tickets(array $arguments, authenticated_identity $identity): array {
         global $DB;
         [$limit, $offset] = self::pagination($arguments);
-        $support = access::can_view_all(context_system::instance(), $identity->userid);
-        $where = [];
-        $params = [];
-        if (!$support) {
-            if (isset($arguments['userid']) && (int)$arguments['userid'] !== $identity->userid) {
-                throw new api_exception('permission_denied', 403);
+        $context = context_system::instance();
+        $support = access::can_view_all($context, $identity->userid) || access::has_scoped_access($context, $identity->userid);
+        [$scope, $params] = \local_helpdesk\local\ticket_query::condition($context, $identity->userid, false, "t");
+        $where = [$scope];
+        if (isset($arguments["userid"])) {
+            if (!$support && (int)$arguments["userid"] !== $identity->userid) {
+                throw new api_exception("permission_denied", 403);
             }
-            $where[] = 't.userid = :ownerid';
-            $params['ownerid'] = $identity->userid;
-        } else if (isset($arguments['userid'])) {
-            $where[] = 't.userid = :userid';
-            $params['userid'] = (int)$arguments['userid'];
+            $where[] = "t.userid = :userid";
+            $params["userid"] = (int)$arguments["userid"];
         }
         foreach (['status', 'priority', 'categoryid'] as $field) {
             if (isset($arguments[$field])) {
@@ -242,17 +238,23 @@ final class read_tool implements tool_interface {
             $params['description'] = $search;
         }
         $sqlwhere = $where ? ' WHERE ' . implode(' AND ', $where) : '';
-        $total = $DB->count_records_sql('SELECT COUNT(*) FROM {local_helpdesk_ticket} t' . $sqlwhere, $params);
-        $records = $DB->get_records_sql(
-            'SELECT t.id, t.idkey, t.userid, t.courseid, t.categoryid, t.subject, t.status, '
-            . 't.priority, t.createdat, t.updatedat, t.answeredat, t.resolvedat, t.closedat '
-            . 'FROM {local_helpdesk_ticket} t' . $sqlwhere . ' ORDER BY t.updatedat DESC, t.id DESC',
-            $params, $offset, $limit
+        $records = $DB->get_recordset_sql(
+            "SELECT t.id, t.idkey, t.userid, t.courseid, t.categoryid, t.subject, t.status, "
+            . "t.priority, t.createdat, t.updatedat, t.answeredat, t.resolvedat, t.closedat "
+            . "FROM {local_helpdesk_ticket} t" . $sqlwhere . " ORDER BY t.updatedat DESC, t.id DESC", $params
         );
         $tickets = [];
+        $total = 0;
         foreach ($records as $record) {
-            $tickets[] = (array)$record;
+            if (!access::can_view_ticket(new ticket($record), $context, $identity->userid)) {
+                continue;
+            }
+            if ($total >= $offset && count($tickets) < $limit) {
+                $tickets[] = (array)$record;
+            }
+            $total++;
         }
+        $records->close();
         return ['total' => (int)$total, 'offset' => $offset, 'limit' => $limit, 'tickets' => $tickets];
     }
 
@@ -269,7 +271,7 @@ final class read_tool implements tool_interface {
         if (!$item) {
             throw new api_exception('ticket_not_found', 404);
         }
-        self::assert_ticket_access((int)$item->get_userid(), $identity, (int)$item->get_courseid());
+        self::assert_ticket_access((int)$item->get_userid(), $identity, (int)$item->get_courseid(), (int)$item->get_categoryid());
         $responseoffset = max(0, (int)($arguments['response_offset'] ?? 0));
         $responselimit = min(100, max(1, (int)($arguments['response_limit'] ?? 100)));
         $responsetotal = $DB->count_records('local_helpdesk_response', ['ticketid' => $item->get_id()]);
@@ -317,23 +319,18 @@ final class read_tool implements tool_interface {
     }
 
     /**
-     * Aggregate ticket counts.
+     * Aggregate only tickets manageable by the authenticated identity.
      *
-     * @return array Result.
+     * @param authenticated_identity $identity Authenticated MCP user.
+     * @return array
      */
-    private function ticket_stats(): array {
-        global $DB;
-        $statuscounts = [];
-        $prioritycounts = [];
-        foreach ($DB->get_records_sql('SELECT status, COUNT(*) AS counttickets '
-                . 'FROM {local_helpdesk_ticket} GROUP BY status') as $row) {
-            $statuscounts[$row->status] = (int)$row->counttickets;
+    private function ticket_stats(authenticated_identity $identity): array {
+        $context = context_system::instance();
+        if (!access::is_staff($context, $identity->userid)) {
+            throw new api_exception("permission_denied", 403);
         }
-        foreach ($DB->get_records_sql('SELECT priority, COUNT(*) AS counttickets '
-                . 'FROM {local_helpdesk_ticket} GROUP BY priority') as $row) {
-            $prioritycounts[$row->priority] = (int)$row->counttickets;
-        }
-        return ['total' => (int)$DB->count_records('local_helpdesk_ticket'),
-            'by_status' => (object)$statuscounts, 'by_priority' => (object)$prioritycounts];
+        $counts = \local_helpdesk\local\ticket_query::statistics($context, $identity->userid);
+        return ["total" => $counts["total"], "by_status" => (object)$counts["by_status"],
+            "by_priority" => (object)$counts["by_priority"]];
     }
 }

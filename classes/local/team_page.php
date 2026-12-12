@@ -113,6 +113,8 @@ final class team_page {
         $data = [
             "url" => $url->out(false), "listurl" => $url->out(true), "sesskey" => sesskey(),
             "id" => $id, "teamid" => $id, "search" => $search, "action" => $action,
+            "canagent" => has_capability("local/helpdesk:agentmanage", context_system::instance()),
+            "agentsurl" => (new moodle_url("/local/helpdesk/agents.php"))->out(true),
             "newurl" => (new moodle_url($url, ["action" => "new", "departmentid" => $departmentid]))->out(true),
         ];
         if ($action === "") {

@@ -102,7 +102,8 @@ final class write_tool extends base_tool {
             case 'reply_ticket':
                 return 'local/helpdesk:view';
             case 'update_ticket':
-                return 'local/helpdesk:ticketmanage';
+                // The exact write authority is enforced against the target and destination in validate_input().
+                return "local/helpdesk:view";
         }
         throw new \coding_exception('Unknown Helpdesk MCP tool.');
     }
@@ -194,7 +195,7 @@ final class write_tool extends base_tool {
             case 'reply_ticket':
                 return $this->reply_ticket($arguments, $identity);
             case 'update_ticket':
-                return $this->update_ticket($arguments);
+                return $this->update_ticket($arguments, $identity);
         }
         throw new \coding_exception('Unknown Helpdesk MCP tool.');
     }
@@ -209,6 +210,10 @@ final class write_tool extends base_tool {
     private function validate_input(array $arguments, authenticated_identity $identity): void {
         global $DB;
 
+        if (!access::eligible($identity->userid)
+                || !has_capability("local/helpdesk:view", context_system::instance(), $identity->userid)) {
+            throw new api_exception("permission_denied", 403);
+        }
         // The inherited "view" permission must not let read-only staff mutate tickets through MCP.
         if ($this->operation === 'create_ticket'
                 && !access::can_create(context_system::instance(), $identity->userid)) {
@@ -243,7 +248,9 @@ final class write_tool extends base_tool {
         if (in_array($this->operation, ['reply_ticket', 'update_ticket'], true)) {
             $item = self::require_ticket((int)($arguments['ticketid'] ?? 0));
             if ($this->operation === 'reply_ticket') {
-                read_tool::assert_ticket_access((int)$item->get_userid(), $identity, (int)$item->get_courseid());
+                read_tool::assert_ticket_access(
+                    (int)$item->get_userid(), $identity, (int)$item->get_courseid(), (int)$item->get_categoryid()
+                );
                 $ticketcontext = $item->get_courseid()
                     ? context_course::instance((int)$item->get_courseid(), MUST_EXIST)
                     : context_system::instance();
@@ -257,9 +264,11 @@ final class write_tool extends base_tool {
                     throw new api_exception('invalid_message', 400);
                 }
             } else {
-                if ($item->get_courseid() && !has_capability('local/helpdesk:ticketmanage',
-                        context_course::instance((int)$item->get_courseid(), MUST_EXIST), $identity->userid)) {
-                    throw new api_exception('permission_denied', 403);
+                $actual = access::ticket_context($item);
+                if (!$actual || !access::can_manage_ticket($item, $actual, $identity->userid)
+                        || (isset($arguments["categoryid"])
+                            && !access::can_manage_category((int)$arguments["categoryid"], $actual, $identity->userid))) {
+                    throw new api_exception("permission_denied", 403);
                 }
                 if (!isset($arguments['status']) && !isset($arguments['priority']) &&
                         !isset($arguments['categoryid'])) {
@@ -342,13 +351,19 @@ final class write_tool extends base_tool {
      */
     private function reply_ticket(array $arguments, authenticated_identity $identity): array {
         $item = self::require_ticket((int)$arguments['ticketid']);
-        read_tool::assert_ticket_access((int)$item->get_userid(), $identity, (int)$item->get_courseid());
+        read_tool::assert_ticket_access(
+            (int)$item->get_userid(), $identity, (int)$item->get_courseid(), (int)$item->get_categoryid()
+        );
         if ($item->get_status() === ticket::STATUS_CLOSED) {
             throw new api_exception('ticket_closed', 409);
         }
         $now = time();
-        $issupport = (int)$item->get_userid() !== $identity->userid &&
-            has_capability('local/helpdesk:ticketmanage', context_system::instance(), $identity->userid);
+        $actual = access::ticket_context($item);
+        if (!$actual || !access::can_reply($item, $actual, $identity->userid)) {
+            throw new api_exception("permission_denied", 403);
+        }
+        $issupport = (int)$item->get_userid() !== $identity->userid
+            && access::can_manage_ticket($item, $actual, $identity->userid);
         if ($issupport && !$item->get_answeredat()) {
             $item->set_answeredat($now);
             $item->set_updatedat($now);
@@ -376,11 +391,18 @@ final class write_tool extends base_tool {
      * Apply ticket changes with audit history.
      *
      * @param array $arguments Validated input arguments.
+     * @param authenticated_identity $identity Authenticated MCP user.
      * @return array Result.
      */
-    private function update_ticket(array $arguments): array {
+    private function update_ticket(array $arguments, authenticated_identity $identity): array {
         global $DB;
-        $item = self::require_ticket((int)$arguments['ticketid']);
+        $item = self::require_ticket((int)$arguments["ticketid"]);
+        $actual = access::ticket_context($item);
+        if (!$actual || !access::can_manage_ticket($item, $actual, $identity->userid)
+                || (isset($arguments["categoryid"])
+                    && !access::can_manage_category((int)$arguments["categoryid"], $actual, $identity->userid))) {
+            throw new api_exception("permission_denied", 403);
+        }
         $transaction = $DB->start_delegated_transaction();
         $changed = [];
         if (isset($arguments['status']) && $item->change_status($arguments['status'])) {

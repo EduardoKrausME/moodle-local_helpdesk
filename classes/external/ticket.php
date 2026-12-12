@@ -92,12 +92,14 @@ class ticket extends external_api {
 
         $context = \context_system::instance();
         self::validate_context($context);
-        require_capability("local/helpdesk:ticketmanage", $context);
+        // The target ticket determines the actual authorisation context.
 
         $ticket = ticket_model::get_by_id($params["idkey"]);
         if (!$ticket) {
             throw new \invalid_parameter_exception("Ticket not found");
         }
+
+        \local_helpdesk\access::require_manage_ticket($ticket);
 
         switch ($params["column"]) {
             case "status":
@@ -147,6 +149,7 @@ class ticket extends external_api {
                     throw new \invalid_parameter_exception("Invalid ticket category");
                 }
 
+                \local_helpdesk\access::require_manage_ticket($ticket, $categoryid);
                 if ((int)$categoryid !== (int)$ticket->get_categoryid()) {
                     $ticket->set_categoryid($categoryid);
                     $ticket->set_updatedat(time());

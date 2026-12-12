@@ -93,6 +93,12 @@ class ticket_form extends \moodleform {
         $categories = category::get_all();
         $categoryoptions = ["" => "..:: " . get_string("select") . " ::.."];
         foreach ($categories as $category) {
+            if (!empty($this->_customdata["ticket"])) {
+                $actual = \local_helpdesk\access::ticket_context($this->_customdata["ticket"]);
+                if (!$actual || !\local_helpdesk\access::can_manage_category((int)$category->get_id(), $actual)) {
+                    continue;
+                }
+            }
             $categoryoptions[$category->get_id()] = $category->get_name();
         }
 

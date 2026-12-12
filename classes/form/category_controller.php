@@ -24,9 +24,7 @@
 
 namespace local_helpdesk\form;
 
-use context_system;
 use local_helpdesk\model\category;
-use local_helpdesk\model\category_users;
 use moodle_url;
 
 defined('MOODLE_INTERNAL') || die();
@@ -135,63 +133,18 @@ class category_controller {
      * @throws \dml_exception
      */
     private function process_users(category $category) {
-        global $DB;
-
-        $roleid = $category->get_role_id();
-
-        // Process incoming user to the category.
         if (optional_param("add", false, PARAM_BOOL) && confirm_sesskey()) {
-            $users = optional_param_array("addselect", [], PARAM_INT);
-
-            foreach ($users as $userid) {
-
-                if ($DB->record_exists("local_helpdesk_category_user", [
-                    "categoryid" => $category->get_id(), "userid" => $userid,
-                ])) {
-                    continue;
-                }
-                $categoryusers = new category_users([
-                    "categoryid" => $category->get_id(),
-                    "userid" => $userid,
-                    "createdat" => time(),
-                ]);
-                $categoryusers->save();
-
-                $context = context_system::instance();
-                if (!$DB->record_exists("role_assignments", [
-                    "roleid" => $roleid, "userid" => $userid, "contextid" => $context->id,
-                ])) {
-                    role_assign($roleid, $userid, $context->id, "local_helpdesk", 0);
-                }
-            }
-
+            \local_helpdesk\local\legacy_category_service::change(
+                (int)$category->get_id(), optional_param_array("addselect", [], PARAM_INT), true
+            );
             return true;
         }
-
-        // Process removing user to the category.
         if (optional_param("remove", false, PARAM_BOOL) && confirm_sesskey()) {
-
-            $users = optional_param_array("removeselect", [], PARAM_INT);
-
-            foreach ($users as $userid) {
-
-                $categoryusers = category_users::get_all(null, ["categoryid" => $category->get_id(), "userid" => $userid]);
-                /** @var category_users $categoryuser */
-                foreach ($categoryusers as $categoryuser) {
-                    $categoryuser->delete();
-
-                    // Validates if there is no other category with this user.
-                    $testuser = category_users::get_all(null, ["userid" => $userid]);
-                    if (!$testuser) {
-                        // Only remove assignments whose origin is known to be this plugin.
-                        role_unassign($roleid, $userid, context_system::instance()->id, "local_helpdesk", 0);
-                    }
-                }
-            }
-
+            \local_helpdesk\local\legacy_category_service::change(
+                (int)$category->get_id(), optional_param_array("removeselect", [], PARAM_INT), false
+            );
             return true;
         }
-
         return false;
     }
 }

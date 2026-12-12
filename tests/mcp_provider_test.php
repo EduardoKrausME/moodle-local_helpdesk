@@ -79,7 +79,7 @@ final class mcp_provider_test extends \advanced_testcase {
             $this->assertSame('object', $schema['type']);
             $this->assertFalse($schema['additionalProperties']);
         }
-        $this->assertSame('local/helpdesk:ticketmanage', $reads[3]->get_required_capability());
+        $this->assertSame("local/helpdesk:view", $reads[3]->get_required_capability());
     }
 
     /**
@@ -113,6 +113,55 @@ final class mcp_provider_test extends \advanced_testcase {
         $this->assertSame(0, $list['total']);
         $this->expectException(\local_mcp\exception\api_exception::class);
         $read->execute(['ticketid' => $ticketid], $outsider);
+    }
+
+    /**
+     * Scoped identities receive only authorised rows and cannot preview or perform cross-scope updates.
+     *
+     * @covers \local_helpdesk\mcp\read_tool
+     * @covers \local_helpdesk\mcp\write_tool
+     */
+    public function test_scoped_mcp_identity(): void {
+        global $DB;
+        $this->require_mcp();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $agent = $this->getDataGenerator()->create_user();
+        $owner = $this->getDataGenerator()->create_user();
+        $categories = [];
+        $tickets = [];
+        for ($i = 0; $i < 2; $i++) {
+            $categoryid = $DB->insert_record("local_helpdesk_category", (object)[
+                "name" => "Category {$i}", "description" => "", "createdat" => time(),
+            ]);
+            $categories[] = $categoryid;
+            $ticketid = $DB->insert_record("local_helpdesk_ticket", (object)[
+                "idkey" => 202612110001 + $i, "categoryid" => $categoryid, "userid" => $owner->id,
+                "courseid" => 0, "subject" => "Ticket {$i}", "description" => "Private text",
+                "status" => "open", "priority" => "medium", "createdat" => time(),
+                "updatedat" => time(), "answeredat" => 0, "resolvedat" => 0, "closedat" => 0, "remindedat" => 0,
+            ]);
+            $tickets[] = $ticketid;
+        }
+        \local_helpdesk\local\legacy_category_service::change($categories[0], [$agent->id], true);
+        (new \local_helpdesk\local\staff_service())->change($agent->id, "enable");
+        $identity = new authenticated_identity((int)$agent->id, "manual", ["read", "write"]);
+        $list = (new read_tool("list_tickets"))->execute([], $identity);
+        $this->assertEquals(1, $list["total"]);
+        $this->assertEquals($tickets[0], $list["tickets"][0]["id"]);
+        $stats = (new read_tool("ticket_stats"))->execute([], $identity);
+        $this->assertEquals(1, $stats["total"]);
+        $write = new write_tool("update_ticket");
+        $preview = $write->preview(["ticketid" => $tickets[0], "priority" => "high"], $identity);
+        $this->assertTrue($preview["requires_confirmation"]);
+        try {
+            $write->preview(["ticketid" => $tickets[0], "categoryid" => $categories[1]], $identity);
+            $this->fail("Cross-scope destination accepted.");
+        } catch (\local_mcp\exception\api_exception $exception) {
+            $this->assertEquals($categories[0], $DB->get_field("local_helpdesk_ticket", "categoryid", ["id" => $tickets[0]]));
+        }
+        $this->expectException(\local_mcp\exception\api_exception::class);
+        $write->execute(["ticketid" => $tickets[1], "priority" => "high"], $identity);
     }
 
     /**

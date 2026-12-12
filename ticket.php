@@ -66,7 +66,7 @@ if (!access::can_view_ticket($ticket, $context)) {
     throw new required_capability_exception($context, "local/helpdesk:viewall", "nopermissions", "");
 }
 
-$hasticketmanage = has_capability("local/helpdesk:ticketmanage", $context);
+$hasticketmanage = access::can_manage_ticket($ticket, $context);
 $canreply = access::can_reply($ticket, $context);
 $hasuserdetails = $hasticketmanage || (int)$USER->id === (int)$ticket->get_userid();
 $hasticketdelete = is_siteadmin();
@@ -75,7 +75,7 @@ $hasticketdelete = is_siteadmin();
 
 // Add HelpDesk secondary nav.
 if ($hasticketmanage) {
-    local_helpdesk_set_secondarynav();
+    \local_helpdesk\navigation::set_secondarynav();
 } else {
     $PAGE->set_secondary_navigation(false);
 }
@@ -145,6 +145,10 @@ $categorys = category::get_all(null, null, "name ASC");
 $categoryoptions = [];
 /** @var category $category */
 foreach ($categorys as $category) {
+    if ((int)$category->get_id() !== (int)$ticket->get_categoryid()
+            && (!$hasticketmanage || !access::can_manage_category((int)$category->get_id(), $context))) {
+        continue;
+    }
     $categoryoptions[] = [
         "key" => $category->get_id(),
         "label" => $category->get_name(),

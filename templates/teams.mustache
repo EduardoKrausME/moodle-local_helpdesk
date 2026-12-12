@@ -23,7 +23,8 @@
 <div class="local-helpdesk-teams">
     <h2>{{#str}}teams, local_helpdesk{{/str}}</h2>
     <p>{{#str}}teamintro, local_helpdesk{{/str}}</p>
-    <p><a href="{{{listurl}}}">{{#str}}teams, local_helpdesk{{/str}}</a></p>
+    <p><a href="{{{listurl}}}">{{#str}}teams, local_helpdesk{{/str}}</a>
+        {{#canagent}} · <a href="{{{agentsurl}}}">{{#str}}agents, local_helpdesk{{/str}}</a>{{/canagent}}</p>
     {{#detail}}
         <h3>{{name}} — {{departmentname}}</h3>
         {{^available}}<p>{{#str}}teaminactiveerror, local_helpdesk{{/str}}</p>{{/available}}

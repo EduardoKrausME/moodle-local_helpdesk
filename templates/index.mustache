@@ -113,13 +113,13 @@
 
         {{#has_user_filter}}
             <div class="area-find">
-                {{#has_manage}}
+                {{#has_globalmanage}}
                     {{{find_user}}}
-                {{/has_manage}}
-                {{^has_manage}}
+                {{/has_globalmanage}}
+                {{^has_globalmanage}}
                     <label for="find_user">{{#str}}finduser, local_helpdesk{{/str}} (ID): </label>
                     <input type="number" min="1" id="find_user" name="find_user" value="{{find_user_id}}">
-                {{/has_manage}}
+                {{/has_globalmanage}}
             </div>
         {{/has_user_filter}}
         {{#profile_filters}}
@@ -172,7 +172,7 @@
                 <td>{{createdat}}</td>
                 {{#has_manage}}
                     <td onclick="event.stopImmediatePropagation()">
-                        <a href="?action=edit&amp;id={{idkey}}" class="badge badge-success">{{#str}}edit{{/str}}</a>
+                        {{#can_manage_ticket}}<a href="?action=edit&amp;id={{idkey}}" class="badge badge-success">{{#str}}edit{{/str}}</a>{{/can_manage_ticket}}
                         {{#has_ticketdelete}}
                             <a href="{{{delete_url}}}" class="badge badge-danger ml-1">{{#str}}delete{{/str}}</a>
                         {{/has_ticketdelete}}

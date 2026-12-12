@@ -148,7 +148,7 @@ final class department_page {
 
         \local_helpdesk\output\page::start();
         if ($data["canviewtickets"]) {
-            local_helpdesk_set_secondarynav();
+            \local_helpdesk\navigation::set_secondarynav();
         }
         \local_helpdesk\output\page::header();
         echo $OUTPUT->render_from_template("local_helpdesk/departments", $data);

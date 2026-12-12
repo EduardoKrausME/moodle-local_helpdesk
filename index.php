@@ -52,11 +52,13 @@ $PAGE->set_url(new moodle_url("/local/helpdesk/index.php"));
 $PAGE->set_title(get_string("tickets", "local_helpdesk"));
 $PAGE->set_heading(get_string("tickets", "local_helpdesk"));
 
-$hasticketmanage = has_capability("local/helpdesk:ticketmanage", $context);
+$globalmanage = access::can_manage_all($context);
+$hasticketmanage = access::is_staff($context);
 $hasviewall = access::can_view_all($context);
+$canlistothers = $hasviewall || access::has_scoped_access($context);
 $cancreate = access::can_create($context);
 $hascategorymanage = has_capability("local/helpdesk:categorymanage", $context);
-if (!$cancreate && !$hasviewall) {
+if (!$cancreate && !$canlistothers) {
     throw new required_capability_exception($context, "local/helpdesk:view", "nopermissions", "");
 }
 
@@ -64,7 +66,7 @@ if (!$cancreate && !$hasviewall) {
 
 // Add HelpDesk secondary nav.
 if ($hasticketmanage) {
-    local_helpdesk_set_secondarynav();
+    \local_helpdesk\navigation::set_secondarynav();
 } else {
     $PAGE->set_secondary_navigation(false);
 }
@@ -85,10 +87,10 @@ if ($hasticketmanage) {
             "selected" => $findcategory == $category->get_id() ? "selected" : "",
         ];
 
-        if ($hascategorymanage) {
+        if ($globalmanage && $hascategorymanage) {
             $categoryoptions[] = $option;
         } else {
-            if (category_users::get_all(null, ["categoryid" => $category->get_id(), "userid" => $USER->id])) {
+            if (access::can_manage_category((int)$category->get_id(), $context)) {
                 $categoryoptions[] = $option;
             }
         }
@@ -113,10 +115,12 @@ if (count($categoryoptions) == 0 && $hascategorymanage) {
 $coursefullname = get_string("findcourse", "local_helpdesk");
 if ($courseid) {
     $course = $DB->get_record("course", ["id" => $courseid]);
-    $coursefullname = $course->fullname;
+    if ($course && ($hasviewall || can_access_course($course, $USER))) {
+        $coursefullname = $course->fullname;
+    }
 }
 $userfullname = get_string("finduser", "local_helpdesk");
-if ($finduser) {
+if ($finduser && $hasviewall) {
     $user = $DB->get_record("user", ["id" => $finduser]);
     if ($user) {
         $userfullname = fullname($user);
@@ -133,9 +137,10 @@ $templatecontext = [
     "priority_options" => ticket::get_priority_options($findpriority),
     "category_options" => $categoryoptions,
     "find_course" => \local_helpdesk\util\filter::create_filter_course($coursefullname, $courseid),
-    "find_user" => $hasticketmanage ? \local_helpdesk\util\filter::create_filter_user($userfullname, $finduser) : "",
+    "find_user" => $globalmanage ? \local_helpdesk\util\filter::create_filter_user($userfullname, $finduser) : "",
     "find_user_id" => $finduser ?: "",
-    "has_user_filter" => $hasviewall,
+    "has_user_filter" => $canlistothers,
+    "has_globalmanage" => $globalmanage,
     "tickets" => [],
 
     "courseid" => $courseid,
@@ -143,7 +148,7 @@ $templatecontext = [
     "search" => $search,
 
     "has_manage" => $hasticketmanage,
-    "has_viewall" => $hasviewall,
+    "has_viewall" => $canlistothers,
     "can_create" => $cancreate,
     "has_categorymanage" => $hascategorymanage,
     "has_siteconfig" => has_capability("moodle/site:config", $context),
@@ -157,7 +162,6 @@ if ($action == "add") {
     $controller = new ticket_controller();
     $controller->insert_ticket();
 } else if ($action == "edit") {
-    require_capability("local/helpdesk:ticketmanage", $context);
     $controller = new ticket_controller();
     $controller->update_ticket($ticketid);
 } else {
@@ -179,9 +183,7 @@ if ($action == "add") {
         $params["courseid"] = $courseid;
     }
 
-    if (!$hasviewall) {
-        $params["userid"] = $USER->id;
-    } else if ($finduser) {
+    if ($canlistothers && $finduser) {
         $params["userid"] = $finduser;
     }
 
@@ -202,28 +204,28 @@ if ($action == "add") {
         END,
         createdat ASC";
 
-    if (isset($search[2])) {
-        $wheres = [];
-        foreach ($params as $key => $value) {
-            if (is_int($key)) {
-                $wheres[] = $value;
-            } else {
-                $wheres[] = "{$key} = :{$key}";
-            }
-        }
-        if (isset($wheres[0])) {
-            $where = "WHERE " . implode(" AND ", $wheres) .
-                " AND (subject LIKE :search1 OR description LIKE :search2)";
+    $wheres = [];
+    $bound = [];
+    foreach ($params as $key => $value) {
+        if (is_int($key)) {
+            $wheres[] = $value;
         } else {
-            $where = "WHERE subject LIKE :search1 OR description LIKE :search2";
+            $wheres[] = "{$key} = :{$key}";
+            $bound[$key] = $value;
         }
-        $params["search1"] = "%{$search}%";
-        $params["search2"] = "%{$search}%";
-
-        $tickets = ticket::get_all($where, $params, $order);
-    } else {
-        $tickets = ticket::get_all(null, $params, $order);
     }
+    [$scope, $scopeparams] = \local_helpdesk\local\ticket_query::condition($context, (int)$USER->id);
+    $wheres[] = $scope;
+    $bound += $scopeparams;
+    if (isset($search[2])) {
+        $wheres[] = "(" . $DB->sql_like("subject", ":search1", false) . " OR "
+            . $DB->sql_like("description", ":search2", false) . ")";
+        $bound["search1"] = "%" . $DB->sql_like_escape($search) . "%";
+        $bound["search2"] = $bound["search1"];
+    }
+    $tickets = \local_helpdesk\local\ticket_query::filter(
+        ticket::get_all($wheres, $bound, $order), $context, (int)$USER->id
+    );
 
     $profilevalues = [];
     if ($hasticketmanage && $profilefields->headings()) {
@@ -258,6 +260,7 @@ if ($action == "add") {
             "category" => $ticket->get_categoryid(),
             "category_translate" => $ticket->get_category()->get_name(),
             "createdat" => userdate($ticket->get_createdat(), get_string("strftimedatetimeshort", "langconfig")),
+            "can_manage_ticket" => access::can_manage_ticket($ticket, $context),
             "has_ticketdelete" => is_siteadmin(),
             "delete_url" => new moodle_url("/local/helpdesk/ticket.php", [
                 "id" => $ticket->get_idkey(),
@@ -273,15 +276,14 @@ if (\local_helpdesk\mcp_banner::should_show()) {
 }
 
 if ($hasticketmanage) {
+    $counts = \local_helpdesk\local\ticket_query::statistics($context, (int)$USER->id, (int)$courseid);
+    $statuscounts = $counts["by_status"];
+    $completed = ($statuscounts["closed"] ?? 0) + ($statuscounts["resolved"] ?? 0);
     $templatecontexttop = [
-        "all_open_tickets" => $DB->get_field_select("local_helpdesk_ticket",
-            "COUNT(*)", "status NOT IN('closed','resolved')"),
-        "unanswered_tickets" => $DB->get_field_select("local_helpdesk_ticket",
-            "COUNT(*)", "status IN('open')"),
-        "completed_tickets" => $DB->get_field_select("local_helpdesk_ticket",
-            "COUNT(*)", "status IN('closed','resolved')"),
-        "urgent_tickets" => $DB->get_field_select("local_helpdesk_ticket",
-            "COUNT(*)", "status NOT IN('closed','resolved') AND priority IN('urgent','high')"),
+        "all_open_tickets" => $counts["total"] - $completed,
+        "unanswered_tickets" => $statuscounts["open"] ?? 0,
+        "completed_tickets" => $completed,
+        "urgent_tickets" => $counts["urgent_open"],
     ];
     echo $OUTPUT->render_from_template("local_helpdesk/index-top", $templatecontexttop);
 }

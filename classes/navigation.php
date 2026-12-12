@@ -49,7 +49,8 @@ class navigation {
         $systemcontext = context_system::instance();
         if (!has_capability('local/helpdesk:view', $systemcontext)
                 && !has_capability('local/helpdesk:viewall', $systemcontext)
-                && !has_capability('local/helpdesk:ticketmanage', $systemcontext)) {
+                && !has_capability('local/helpdesk:ticketmanage', $systemcontext)
+                && !access::has_scoped_access($systemcontext)) {
             return null;
         }
 
@@ -109,4 +110,69 @@ class navigation {
         $nav->add(get_string('pluginname', 'local_helpdesk'), $url,
             navigation_node::TYPE_CUSTOM, null, 'helpdesk_menu');
     }
+
+    /**
+     * Function local_helpdesk_set_secondarynav
+     *
+     * @throws \core\exception\moodle_exception
+     * @throws coding_exception
+     * @throws dml_exception
+     */
+    public static function set_secondarynav(): void {
+        global $PAGE;
+
+        if (\local_helpdesk\output\page::uses_dashboard()) {
+            return;
+        }
+
+        $PAGE->set_secondarynav(self::get_secondarynav());
+        $PAGE->set_secondary_navigation(true);
+        $PAGE->set_secondary_active_tab("helpdesk");
+    }
+
+    /**
+     * Builds a secondary navigation for all admin screens
+     *
+     * @return \core\navigation\views\secondary
+     * @throws \core\exception\moodle_exception
+     * @throws coding_exception
+     * @throws dml_exception
+     */
+    function local_helpdesk_get_navigation() {
+        global $PAGE;
+
+        $nav = new \core\navigation\views\secondary($PAGE);
+
+        $surl = new moodle_url("/local/helpdesk/", []);
+        $nav->add_node($nav::create(get_string("tickets", "local_helpdesk"), $surl));
+
+        if (has_capability("moodle/site:config", context_system::instance())) {
+            $surl = new moodle_url("/local/helpdesk/categories.php");
+            $nav->add_node($nav::create(get_string("categories", "local_helpdesk"), $surl));
+        }
+
+        if (has_capability("local/helpdesk:departmentmanage", context_system::instance())) {
+            $surl = new moodle_url("/local/helpdesk/departments.php");
+            $nav->add_node($nav::create(get_string("departments", "local_helpdesk"), $surl));
+        }
+
+        if (has_capability("local/helpdesk:teammanage", context_system::instance())) {
+            $surl = new moodle_url("/local/helpdesk/teams.php");
+            $nav->add_node($nav::create(get_string("teams", "local_helpdesk"), $surl));
+        }
+
+        if (has_capability("local/helpdesk:agentmanage", context_system::instance())) {
+            $surl = new moodle_url("/local/helpdesk/agents.php");
+            $nav->add_node($nav::create(get_string("agents", "local_helpdesk"), $surl));
+        }
+
+        if (has_capability("local/helpdesk:reportall", context_system::instance())
+                && has_capability("local/kopere_bi:view", context_system::instance())) {
+            $surl = new moodle_url("/local/helpdesk/report.php");
+            $nav->add_node($nav::create(get_string("report_general_reports_page_title", "local_helpdesk"), $surl));
+        }
+
+        return $nav;
+    }
+
 }

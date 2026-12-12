@@ -39,7 +39,9 @@ if ($courseid) {
     require_login(null, false);
 }
 
-require_capability("local/helpdesk:ticketmanage", $context);
+if (!\local_helpdesk\access::is_staff($context)) {
+    throw new required_capability_exception($context, "local/helpdesk:ticketmanage", "nopermissions", "");
+}
 
 $filename = "tickets_export";
 $columns = [
@@ -88,7 +90,12 @@ if (!in_array("all", $exportstatuses)) {
     $params = array_merge($params, $statusparams);
 }
 
-$tickets = ticket::get_all($wheres ?: null, $params, "createdat DESC");
+[$scope, $scopeparams] = \local_helpdesk\local\ticket_query::condition($context, (int)$USER->id, true);
+$wheres[] = $scope;
+$params += $scopeparams;
+$tickets = \local_helpdesk\local\ticket_query::filter(
+    ticket::get_all($wheres, $params, "createdat DESC"), $context, (int)$USER->id, true
+);
 
 foreach ($tickets as $ticket) {
     try {

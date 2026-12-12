@@ -98,8 +98,12 @@ class ai extends external_api {
         ]);
 
         $context = \context_system::instance();
-        require_capability("local/helpdesk:ticketmanage", $context);
         self::validate_context($context);
+        $ticket = \local_helpdesk\model\ticket::get_by_id($params["ticketid"]);
+        if (!$ticket) {
+            throw new \invalid_parameter_exception("Ticket not found");
+        }
+        \local_helpdesk\access::require_manage_ticket($ticket);
 
         if (!ai_bridge::is_available()) {
             return [
@@ -109,7 +113,6 @@ class ai extends external_api {
             ];
         }
 
-        $ticket = \local_helpdesk\model\ticket::get_by_id($params["ticketid"]);
         $responses = response::get_all(null, [
             "ticketid" => $ticket->get_id(),
             "type" => "message",

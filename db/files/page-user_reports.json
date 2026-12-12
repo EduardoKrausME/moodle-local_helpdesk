@@ -1,6 +1,7 @@
 {
     "title": "lang::report_user_reports_page_title::local_helpdesk",
     "description": "lang::report_user_reports_page_description::local_helpdesk",
+    "capability": "local/helpdesk:reportall",
     "refkey": "user_reports",
     "category": {
         "title": "lang::pluginname::local_helpdesk",

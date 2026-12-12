@@ -44,18 +44,27 @@ class ticket_controller {
      * @throws \core\exception\moodle_exception
      */
     public function insert_ticket() {
-        global $PAGE, $OUTPUT, $USER;
+        global $PAGE, $OUTPUT, $USER, $DB;
 
         if (!access::can_create($PAGE->context)) {
             throw new \required_capability_exception($PAGE->context, "local/helpdesk:view", "nopermissions", "");
         }
 
-        $hasticketmanage = has_capability("local/helpdesk:ticketmanage", context_system::instance());
+        $hasticketmanage = access::can_manage_all(context_system::instance());
         $form = new ticket_form(null, ["has_ticketmanage" => $hasticketmanage]);
 
         if ($form->is_cancelled()) {
             redirect(new moodle_url("/local/helpdesk/index.php"));
         } else if ($data = $form->get_data()) {
+            $actual = !empty($data->courseid) ? \context_course::instance((int)$data->courseid, MUST_EXIST)
+                : context_system::instance();
+            if (!access::can_create($actual)
+                    || (!empty($data->courseid) && !access::can_manage_all($actual)
+                        && !can_access_course(get_course((int)$data->courseid), $USER))
+                    || !$DB->record_exists("local_helpdesk_category", ["id" => (int)$data->categoryid])
+                    || (!empty($data->find_user) && $hasticketmanage && !access::can_manage_all($actual))) {
+                throw new \required_capability_exception($actual, "local/helpdesk:view", "nopermissions", "");
+            }
             $ticket = new ticket([
                 "userid" => $hasticketmanage && !empty($data->find_user)
                     ? (int)$data->find_user : (int)$USER->id,
@@ -111,16 +120,27 @@ class ticket_controller {
      * @throws \moodle_exception
      */
     public function update_ticket($ticketid) {
-        global $PAGE, $OUTPUT;
+        global $PAGE, $OUTPUT, $DB;
 
-        require_capability("local/helpdesk:ticketmanage", $PAGE->context);
         $ticket = ticket::get_by_id($ticketid);
+        if (!$ticket) {
+            throw new \moodle_exception("ticketnotfound", "local_helpdesk");
+        }
+        access::require_manage_ticket($ticket);
+        $actual = access::ticket_context($ticket);
+        $PAGE->set_context($actual);
 
         $form = new ticket_form(null, ["ticket" => $ticket]);
 
         if ($form->is_cancelled()) {
             redirect(new moodle_url("/local/helpdesk/index.php"));
         } else if ($data = $form->get_data()) {
+            $ticket = ticket::get_by_id($ticketid);
+            if (!$ticket) {
+                throw new \moodle_exception("ticketnotfound", "local_helpdesk");
+            }
+            access::require_manage_ticket($ticket, (int)$data->categoryid);
+            $DB->get_record("local_helpdesk_category", ["id" => (int)$data->categoryid], "id", MUST_EXIST);
             $ticket->set_subject($data->subject);
             $ticket->set_categoryid($data->categoryid);
             $ticket->set_description($data->description["text"]);

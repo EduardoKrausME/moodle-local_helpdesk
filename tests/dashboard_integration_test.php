@@ -93,6 +93,9 @@ final class dashboard_integration_test extends advanced_testcase {
             "local/helpdesk:categorydelete",
             "local/helpdesk:departmentmanage",
             "local/helpdesk:teammanage",
+            "local/helpdesk:ticketassist",
+            "local/helpdesk:agentmanage",
+            "local/helpdesk:reportall",
         ], array_keys($definitions));
     }
 }

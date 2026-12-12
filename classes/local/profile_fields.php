@@ -136,7 +136,7 @@ final class profile_fields {
             return [];
         }
         if ((int)$ticket->get_userid() !== (int)$USER->id
-                && !has_capability("local/helpdesk:ticketmanage", $context)) {
+                && !\local_helpdesk\access::can_manage_ticket($ticket, $context)) {
             return [];
         }
         if (!\local_helpdesk\access::can_view_ticket($ticket, $context)) {
