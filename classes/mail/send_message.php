@@ -93,6 +93,10 @@ class send_message extends send_events {
 
         /** @var category_users $categoryuser */
         foreach ($categoryusers as $categoryuser) {
+            $context = \local_helpdesk\access::ticket_context($ticket);
+            if (!$context || !\local_helpdesk\access::can_view_ticket($ticket, $context, (int)$categoryuser->get_userid())) {
+                continue;
+            }
 
             if (isset($sendedusers[$categoryuser->get_userid()])) {
                 continue;

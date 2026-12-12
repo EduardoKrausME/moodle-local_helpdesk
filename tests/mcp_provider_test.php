@@ -165,6 +165,40 @@ final class mcp_provider_test extends \advanced_testcase {
     }
 
     /**
+     * Course enrolment does not override an explicit Helpdesk creation prohibition.
+     *
+     * @covers \local_helpdesk\mcp\write_tool
+     */
+    public function test_mcp_course_creation_capability(): void {
+        global $DB;
+        $this->require_mcp();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $user = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user($user->id, $course->id);
+        $context = \context_course::instance($course->id);
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability("local/helpdesk:view", CAP_PROHIBIT, $roleid, $context->id);
+        role_assign($roleid, $user->id, $context->id);
+        $categoryid = $DB->insert_record("local_helpdesk_category", (object)[
+            "name" => "Support", "description" => "", "createdat" => time(),
+        ]);
+        $identity = new authenticated_identity((int)$user->id, "manual", ["read", "write"]);
+        $arguments = ["categoryid" => $categoryid, "courseid" => $course->id,
+            "subject" => "Help", "description" => "Course request"];
+        $tool = new write_tool("create_ticket");
+        try {
+            $tool->preview($arguments, $identity);
+            $this->fail("Creation preview ignored a course-level prohibition.");
+        } catch (\local_mcp\exception\api_exception $exception) {
+            $this->assertFalse($DB->record_exists("local_helpdesk_ticket", ["userid" => $user->id]));
+        }
+        $this->expectException(\local_mcp\exception\api_exception::class);
+        $tool->execute($arguments, $identity);
+    }
+
+    /**
      * Viewall permits reading other people's tickets but not creating new tickets through MCP.
      *
      * @covers \local_helpdesk\mcp\read_tool

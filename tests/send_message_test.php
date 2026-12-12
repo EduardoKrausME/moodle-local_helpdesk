@@ -36,6 +36,27 @@ use local_kopere_dashboard\output\events\event_info;
  */
 final class send_message_test extends advanced_testcase {
     /**
+     * A direct notification call must not bypass ticket authorisation.
+     */
+    public function test_send_mail_denies_unrelated_recipient(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $sender = new send_message();
+        $sender->set_event((object)["id" => 42, "name" => "Private", "other" => []]);
+        $eventinfo = new event_info();
+        $eventinfo->subject = "Ticket {[event.id]}";
+        $eventinfo->message = "Private message";
+        $sender->set_event_info($eventinfo);
+        $ticket = new ticket(["userid" => $owner->id, "courseid" => 0]);
+        $sink = $this->redirectMessages();
+        $sender->send_mail($ticket, [new \local_helpdesk\model\category_users(["userid" => $other->id])]);
+        $this->assertCount(0, $sink->get_messages());
+        $sink->close();
+    }
+
+    /**
      * Both initial delivery and a reused sender should use the active templates.
      */
     public function test_send_mail_initializes_and_refreshes_templates(): void {

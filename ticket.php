@@ -39,6 +39,7 @@ global $DB, $OUTPUT, $PAGE, $USER;
 $ticketid = optional_param("id", false, PARAM_INT);
 $action = optional_param("action", "", PARAM_ALPHA);
 
+require_login();
 $ticket = ticket::get_by_id($ticketid);
 
 if (!$ticket) {
@@ -49,10 +50,10 @@ if (!$ticket) {
     die;
 }
 
-$context = $ticket->get_courseid()
-    ? context_course::instance($ticket->get_courseid())
-    : context_system::instance();
-require_login();
+$context = access::ticket_context($ticket);
+if (!$context || !access::can_view_ticket($ticket, $context)) {
+    throw new required_capability_exception($context ?? context_system::instance(), "local/helpdesk:viewall", "nopermissions", "");
+}
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url("/local/helpdesk/ticket.php?id={$ticketid}"));
 $PAGE->set_title($ticket->get_subject());
@@ -61,10 +62,6 @@ $PAGE->set_heading($ticket->get_subject());
 $PAGE->requires->jquery();
 $PAGE->requires->jquery_plugin("ui");
 $PAGE->requires->jquery_plugin("ui-css");
-
-if (!access::can_view_ticket($ticket, $context)) {
-    throw new required_capability_exception($context, "local/helpdesk:viewall", "nopermissions", "");
-}
 
 $hasticketmanage = access::can_manage_ticket($ticket, $context);
 $canreply = access::can_reply($ticket, $context);

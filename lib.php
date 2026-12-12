@@ -75,10 +75,8 @@ function local_helpdesk_pluginfile($course, $cm, context $context, $filearea, $a
     if (!$ticket) {
         return false;
     }
-    $ticketcontext = $ticket->get_courseid()
-        ? context_course::instance($ticket->get_courseid())
-        : context_system::instance();
-    if (!\local_helpdesk\access::can_view_ticket($ticket, $ticketcontext)) {
+    $ticketcontext = \local_helpdesk\access::ticket_context($ticket);
+    if (!$ticketcontext || !\local_helpdesk\access::can_view_ticket($ticket, $ticketcontext)) {
         return false;
     }
 

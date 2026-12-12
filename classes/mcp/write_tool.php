@@ -239,7 +239,8 @@ final class write_tool extends base_tool {
             $courseid = (int)($arguments['courseid'] ?? 0);
             if ($courseid) {
                 $coursecontext = context_course::instance($courseid, MUST_EXIST);
-                if (!has_capability('moodle/course:view', $coursecontext, $identity->userid)) {
+                if (!access::can_create($coursecontext, $identity->userid)
+                        || !can_access_course(get_course($courseid), $identity->userid, "", true)) {
                     throw new api_exception('permission_denied', 403);
                 }
             }

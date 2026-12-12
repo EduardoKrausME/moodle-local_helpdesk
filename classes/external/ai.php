@@ -24,10 +24,10 @@
 
 namespace local_helpdesk\external;
 
-use external_api;
-use external_function_parameters;
-use external_single_structure;
-use external_value;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
 use local_ai_bridge\api as ai_bridge_api;
 use local_helpdesk\local\ai_bridge;
 use local_helpdesk\model\response;
@@ -35,8 +35,6 @@ use Throwable;
 
 defined('MOODLE_INTERNAL') || die;
 
-global $CFG;
-require_once("{$CFG->libdir}/externallib.php");
 
 /**
  * AI-assisted Helpdesk endpoints.
