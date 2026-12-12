@@ -1,0 +1,189 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/teams
+    Example context (json):
+    {"listing":true,"url":"/local/helpdesk/teams.php","listurl":"/local/helpdesk/teams.php","newurl":"/local/helpdesk/teams.php?action=new","rows":[{"name":"Support","departmentname":"IT","membercount":2,"categorycount":1,"sortorder":0,"active":1,"available":true,"canchange":true,"editurl":"/local/helpdesk/teams.php?action=edit&id=1","statusurl":"/local/helpdesk/teams.php?action=deactivate&id=1"}]}
+}}
+
+<div class="local-helpdesk-teams">
+    <h2>{{#str}}teams, local_helpdesk{{/str}}</h2>
+    <p>{{#str}}teamintro, local_helpdesk{{/str}}</p>
+    <p><a href="{{{listurl}}}">{{#str}}teams, local_helpdesk{{/str}}</a></p>
+    {{#detail}}
+        <h3>{{name}} — {{departmentname}}</h3>
+        {{^available}}<p>{{#str}}teaminactiveerror, local_helpdesk{{/str}}</p>{{/available}}
+        <nav class="mb-3" aria-label="{{#str}}teams, local_helpdesk{{/str}}">
+            <a class="btn btn-secondary" href="{{{editurl}}}">{{#str}}edit{{/str}}</a>
+            <a class="btn btn-secondary" href="{{{membersurl}}}">{{#str}}teammembers, local_helpdesk{{/str}}</a>
+            <a class="btn btn-secondary" href="{{{categoriesurl}}}">{{#str}}categories, local_helpdesk{{/str}}</a>
+        </nav>
+    {{/detail}}
+    {{#listing}}
+        <p><a class="btn btn-primary" href="{{{newurl}}}">{{#str}}teamnew, local_helpdesk{{/str}}</a></p>
+        <form method="get" action="{{url}}" class="mb-3">
+            <label for="team-search">{{#str}}departmentsearch, local_helpdesk{{/str}}</label>
+            <input class="form-control" id="team-search" name="search" value="{{search}}">
+            <label for="team-department-filter">{{#str}}department, local_helpdesk{{/str}}</label>
+            <select id="team-department-filter" class="form-select" name="departmentid">
+                <option value="0">{{#str}}all{{/str}}</option>
+                {{#departments}}
+                    <option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}{{#inactive}} ({{#str}}departmentinactive, local_helpdesk{{/str}}){{/inactive}}</option>
+                {{/departments}}
+            </select>
+            <button class="btn btn-secondary mt-2" type="submit">{{#str}}search{{/str}}</button>
+        </form>
+        <div class="table-responsive">
+            <table class="generaltable">
+                <thead><tr>
+                    <th scope="col">{{#str}}teamname, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}department, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}teammembers, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}categories, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}departmentsortorder, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}status, local_helpdesk{{/str}}</th>
+                    <th scope="col">{{#str}}departmentactions, local_helpdesk{{/str}}</th>
+                </tr></thead>
+                <tbody>{{#rows}}
+                    <tr>
+                        <th scope="row">{{name}}</th><td>{{departmentname}}</td>
+                        <td>{{membercount}}</td><td>{{categorycount}}</td><td>{{sortorder}}</td>
+                        <td>{{#available}}{{#str}}departmentactive, local_helpdesk{{/str}}{{/available}}
+                            {{^available}}{{#str}}departmentinactive, local_helpdesk{{/str}}{{/available}}</td>
+                        <td><a href="{{{editurl}}}">{{#str}}edit{{/str}}<span class="sr-only"> {{name}}</span></a>
+                            {{#canchange}}<a class="ms-2" href="{{{statusurl}}}">
+                                {{#active}}{{#str}}departmentdeactivate, local_helpdesk{{/str}}{{/active}}
+                                {{^active}}{{#str}}departmentactivate, local_helpdesk{{/str}}{{/active}}
+                                <span class="sr-only"> {{name}}</span></a>{{/canchange}}</td>
+                    </tr>
+                {{/rows}}</tbody>
+            </table>
+        </div>
+        {{^rows}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/rows}}
+        {{{paging}}}
+    {{/listing}}
+    {{#editing}}
+        <h3>{{#isnew}}{{#str}}teamnew, local_helpdesk{{/str}}{{/isnew}}{{^isnew}}{{#str}}edit{{/str}}{{/isnew}}</h3>
+        <form method="post" action="{{url}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="expected" value="{{expected}}">
+            {{#isnew}}
+                <div class="mb-3">
+                    <label for="team-department">{{#str}}department, local_helpdesk{{/str}}</label>
+                    <select id="team-department" class="form-select" name="departmentid" required>
+                        <option value="">{{#str}}choosedots{{/str}}</option>
+                        {{#departments}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/departments}}
+                    </select>
+                </div>
+            {{/isnew}}
+            {{^isnew}}<input type="hidden" name="departmentid" value="{{departmentid}}">{{/isnew}}
+            <div class="mb-3">
+                <label for="team-name">{{#str}}teamname, local_helpdesk{{/str}}</label>
+                <input class="form-control" id="team-name" name="name" value="{{name}}" required maxlength="255">
+            </div>
+            <div class="mb-3">
+                <label for="team-description">{{#str}}categorydescription, local_helpdesk{{/str}}</label>
+                <textarea class="form-control" id="team-description" name="description" rows="3">{{description}}</textarea>
+            </div>
+            <div class="mb-3">
+                <label for="team-sort">{{#str}}departmentsortorder, local_helpdesk{{/str}}</label>
+                <input class="form-control" id="team-sort" name="sortorder" type="number" min="0" max="2147483647" required value="{{sortorder}}">
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}}savechanges{{/str}}</button>
+            <a class="btn btn-secondary" href="{{{listurl}}}">{{#str}}cancel{{/str}}</a>
+        </form>
+    {{/editing}}
+    {{#changingstatus}}
+        <p>{{#str}}teamstatusimpact, local_helpdesk{{/str}}</p>
+        <form method="post" action="{{url}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="{{action}}">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="expected" value="{{expected}}">
+            <button type="submit" class="btn btn-primary">
+                {{#activate}}{{#str}}departmentactivate, local_helpdesk{{/str}}{{/activate}}
+                {{^activate}}{{#str}}departmentdeactivate, local_helpdesk{{/str}}{{/activate}}
+            </button>
+            <a class="btn btn-secondary" href="{{{listurl}}}">{{#str}}cancel{{/str}}</a>
+        </form>
+    {{/changingstatus}}
+    {{#memberview}}
+        <h3>{{#str}}teammembers, local_helpdesk{{/str}}</h3>
+        {{#available}}
+            <form method="post" action="{{url}}" class="mb-3">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="action" value="addmembers">
+                <input type="hidden" name="id" value="{{id}}">
+                <fieldset><legend>{{#str}}teamaddmembers, local_helpdesk{{/str}}</legend>
+                    {{{selector}}}
+                    <button type="submit" class="btn btn-primary mt-2">{{#str}}teamaddmembers, local_helpdesk{{/str}}</button>
+                </fieldset>
+            </form>
+        {{/available}}
+        <div class="table-responsive"><table class="generaltable">
+            <thead><tr><th scope="col">{{#str}}fullname{{/str}}</th><th scope="col">{{#str}}status, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}departmentactions, local_helpdesk{{/str}}</th></tr></thead>
+            <tbody>{{#members}}
+                <tr><th scope="row">{{name}}</th>
+                    <td>{{#active}}{{#str}}departmentactive, local_helpdesk{{/str}}{{/active}}
+                        {{^active}}{{#str}}departmentinactive, local_helpdesk{{/str}}{{/active}}
+                        {{#unavailable}} — {{#str}}teaminvaliduser, local_helpdesk{{/str}}{{/unavailable}}</td>
+                    <td>{{#active}}<form method="post" action="{{url}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="action" value="removemember">
+                        <input type="hidden" name="id" value="{{id}}">
+                        <input type="hidden" name="userid" value="{{userid}}">
+                        <button type="submit" class="btn btn-secondary">{{#str}}teamremovemember, local_helpdesk{{/str}}<span class="sr-only"> {{name}}</span></button>
+                    </form>{{/active}}</td>
+                </tr>
+            {{/members}}</tbody>
+        </table></div>
+        {{^members}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/members}}
+        {{{paging}}}
+    {{/memberview}}
+    {{#categoryview}}
+        <h3>{{#str}}categories, local_helpdesk{{/str}}</h3>
+        <form method="get" action="{{url}}" class="mb-3">
+            <input type="hidden" name="action" value="categories"><input type="hidden" name="id" value="{{id}}">
+            <label for="team-category-search">{{#str}}departmentsearch, local_helpdesk{{/str}}</label>
+            <input class="form-control" id="team-category-search" name="search" value="{{search}}">
+            <button class="btn btn-secondary mt-2" type="submit">{{#str}}search{{/str}}</button>
+        </form>
+        <div class="table-responsive"><table class="generaltable">
+            <thead><tr><th scope="col">{{#str}}categoryname, local_helpdesk{{/str}}</th>
+                <th scope="col">{{#str}}status, local_helpdesk{{/str}}</th><th scope="col">{{#str}}departmentactions, local_helpdesk{{/str}}</th></tr></thead>
+            <tbody>{{#categories}}<tr>
+                <th scope="row">{{name}}</th>
+                <td>{{#linked}}{{#str}}teamlinked, local_helpdesk{{/str}}{{/linked}}{{^linked}}{{#str}}teamnotlinked, local_helpdesk{{/str}}{{/linked}}</td>
+                <td>{{#linked}}<form method="post" action="{{url}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="unlink">
+                    <input type="hidden" name="id" value="{{id}}"><input type="hidden" name="categoryid" value="{{categoryid}}">
+                    <button type="submit" class="btn btn-secondary">{{#str}}teamunlink, local_helpdesk{{/str}}<span class="sr-only"> {{name}}</span></button>
+                </form>{{/linked}}
+                {{#canlink}}<form method="post" action="{{url}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="link">
+                    <input type="hidden" name="id" value="{{id}}"><input type="hidden" name="categoryid" value="{{categoryid}}">
+                    <button type="submit" class="btn btn-primary">{{#str}}teamlink, local_helpdesk{{/str}}<span class="sr-only"> {{name}}</span></button>
+                </form>{{/canlink}}</td>
+            </tr>{{/categories}}</tbody>
+        </table></div>
+        {{^categories}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/categories}}
+        {{{paging}}}
+    {{/categoryview}}
+</div>

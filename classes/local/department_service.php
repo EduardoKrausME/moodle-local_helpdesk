@@ -258,6 +258,9 @@ final class department_service {
                     throw new moodle_exception("departmentstale", "local_helpdesk");
                 }
                 if ($departmentid !== $current) {
+                    if ($DB->record_exists("local_helpdesk_team_cat", ["categoryid" => $categoryid])) {
+                        throw new moodle_exception("teamcategorylinked", "local_helpdesk");
+                    }
                     if ($departmentid && !(int)$this->get($departmentid)->active) {
                         throw new moodle_exception("departmentinactiveerror", "local_helpdesk");
                     }

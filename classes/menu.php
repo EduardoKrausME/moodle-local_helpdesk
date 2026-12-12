@@ -42,7 +42,8 @@ class menu {
         $canmanage = has_capability("local/helpdesk:ticketmanage", $context);
         $canview = $canmanage || has_capability("local/helpdesk:viewall", $context);
         $candepartment = has_capability("local/helpdesk:departmentmanage", \context_system::instance());
-        if (!$canview && !$candepartment) {
+        $canteam = has_capability("local/helpdesk:teammanage", \context_system::instance());
+        if (!$canview && !$candepartment && !$canteam) {
             return [];
         }
 
@@ -75,6 +76,15 @@ class menu {
             ];
         }
 
+        if ($canteam) {
+            $children[] = [
+                "title" => get_string("teams", "local_helpdesk"),
+                "url" => new moodle_url("/local/helpdesk/teams.php"),
+                "icon" => "groups",
+                "capability" => "local/helpdesk:teammanage",
+            ];
+        }
+
         if ($canview && has_capability("local/kopere_bi:view", $context)) {
             $children[] = [
                 "title" => get_string("report_general_reports_page_title", "local_helpdesk"),
@@ -89,16 +99,19 @@ class menu {
             "items" => [
                 [
                     "title" => get_string("pluginname", "local_helpdesk"),
-                    "url" => new moodle_url($canview ? "/local/helpdesk/index.php" : "/local/helpdesk/departments.php"),
+                    "url" => new moodle_url($canview ? "/local/helpdesk/index.php"
+                        : ($candepartment ? "/local/helpdesk/departments.php" : "/local/helpdesk/teams.php")),
                     "activeurls" => [
                         new moodle_url("/local/helpdesk/index.php"),
                         new moodle_url("/local/helpdesk/ticket.php"),
                         new moodle_url("/local/helpdesk/categories.php"),
                         new moodle_url("/local/helpdesk/departments.php"),
+                        new moodle_url("/local/helpdesk/teams.php"),
                     ],
                     "icon" => "support_agent",
                     "capability" => $canmanage ? "local/helpdesk:ticketmanage"
-                        : ($canview ? "local/helpdesk:viewall" : "local/helpdesk:departmentmanage"),
+                        : ($canview ? "local/helpdesk:viewall"
+                            : ($candepartment ? "local/helpdesk:departmentmanage" : "local/helpdesk:teammanage")),
                     "children" => $children,
                 ],
             ],

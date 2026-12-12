@@ -74,6 +74,13 @@ class provider implements
             ],
             "privacy:metadata:local_helpdesk_response"
         );
+        $collection->add_database_table("local_helpdesk_team_user", [
+            "userid" => "privacy:metadata:team_user_userid",
+            "teamid" => "privacy:metadata:team_user_teamid",
+            "active" => "privacy:metadata:team_user_active",
+            "timecreated" => "privacy:metadata:team_user_timecreated",
+            "timemodified" => "privacy:metadata:team_user_timemodified",
+        ], "privacy:metadata:local_helpdesk_team_user");
         return $collection;
     }
 
@@ -97,6 +104,12 @@ class provider implements
         $contextlist->add_from_sql(sprintf($sql, "local_helpdesk_ticket"), ["userid" => $userid]);
         $contextlist->add_from_sql(sprintf($sql, "local_helpdesk_response"), ["userid" => $userid]);
 
+        $contextlist->add_from_sql(
+            "SELECT ctx.id FROM {context} ctx
+              WHERE ctx.contextlevel = :level
+                AND EXISTS (SELECT 1 FROM {local_helpdesk_team_user} m WHERE m.userid = :userid)",
+            ["level" => CONTEXT_SYSTEM, "userid" => $userid]
+        );
         return $contextlist;
     }
 
@@ -108,6 +121,11 @@ class provider implements
      */
     public static function get_users_in_context(userlist $userlist) {
         $context = $userlist->get_context();
+
+        if ($context->contextlevel == CONTEXT_SYSTEM) {
+            $userlist->add_from_sql("userid", "SELECT DISTINCT userid FROM {local_helpdesk_team_user}", []);
+            return;
+        }
 
         if (!is_a($context, \context_user::class)) {
             return;
@@ -137,8 +155,19 @@ class provider implements
         }
 
         $user = $contextlist->get_user();
-        $datarequests = api::get_data_requests($user->id);
+        $system = \context_system::instance();
+        if (in_array($system->id, $contextlist->get_contextids())) {
+            global $DB;
+            $memberships = $DB->get_records("local_helpdesk_team_user", ["userid" => $user->id]);
+            writer::with_context($system)->export_data(
+                [get_string("teams", "local_helpdesk")], (object)["memberships" => array_values($memberships)]
+            );
+        }
         $context = context_user::instance($user->id);
+        if (!in_array($context->id, $contextlist->get_contextids())) {
+            return;
+        }
+        $datarequests = api::get_data_requests($user->id);
         $contextdatatowrite = [];
         foreach ($datarequests as $request) {
             $record = $request->to_record();
@@ -191,6 +220,10 @@ class provider implements
     public static function delete_data_for_all_users_in_context(context $context) {
         global $DB;
 
+        if ($context->contextlevel == CONTEXT_SYSTEM) {
+            $DB->delete_records("local_helpdesk_team_user");
+            return;
+        }
         if ($context->contextlevel != CONTEXT_USER) {
             return;
         }
@@ -211,9 +244,13 @@ class provider implements
     public static function delete_data_for_user(approved_contextlist $contextlist) {
         global $DB;
 
-        $context = $contextlist->get_context();
-
-        if ($context->contextlevel != CONTEXT_USER) {
+        $user = $contextlist->get_user();
+        $system = \context_system::instance();
+        if (in_array($system->id, $contextlist->get_contextids())) {
+            $DB->delete_records("local_helpdesk_team_user", ["userid" => $user->id]);
+        }
+        $context = \context_user::instance($user->id);
+        if (!in_array($context->id, $contextlist->get_contextids())) {
             return;
         }
 
@@ -236,7 +273,13 @@ class provider implements
 
         $context = $userlist->get_context();
 
-        if ($context->contextlevel != CONTEXT_USER) {
+        if ($context->contextlevel == CONTEXT_SYSTEM) {
+            if ($userlist->get_userids()) {
+                $DB->delete_records_list("local_helpdesk_team_user", "userid", $userlist->get_userids());
+            }
+            return;
+        }
+        if ($context->contextlevel != CONTEXT_USER || !in_array($context->instanceid, $userlist->get_userids())) {
             return;
         }
 

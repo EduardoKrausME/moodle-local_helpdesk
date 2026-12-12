@@ -224,5 +224,53 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121100, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121101) {
+        $table = new xmldb_table("local_helpdesk_team");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("departmentid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("name", XMLDB_TYPE_CHAR, "255", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("description", XMLDB_TYPE_TEXT);
+        $table->add_field("active", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("sortorder", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("department_fk", XMLDB_KEY_FOREIGN, ["departmentid"], "local_helpdesk_department", ["id"]);
+        $table->add_index("department_order", XMLDB_INDEX_NOTUNIQUE, ["departmentid", "active", "sortorder"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table("local_helpdesk_team_user");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("teamid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("active", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("team_fk", XMLDB_KEY_FOREIGN, ["teamid"], "local_helpdesk_team", ["id"]);
+        $table->add_key("user_fk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_index("team_user", XMLDB_INDEX_UNIQUE, ["teamid", "userid"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table("local_helpdesk_team_cat");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field("teamid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("categoryid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, null);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("team_fk", XMLDB_KEY_FOREIGN, ["teamid"], "local_helpdesk_team", ["id"]);
+        $table->add_key("category_fk", XMLDB_KEY_FOREIGN, ["categoryid"], "local_helpdesk_category", ["id"]);
+        $table->add_index("team_category", XMLDB_INDEX_UNIQUE, ["teamid", "categoryid"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121101, "local", "helpdesk");
+    }
+
     return true;
 }

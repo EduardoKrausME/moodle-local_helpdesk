@@ -81,6 +81,8 @@ final class department_page {
             "listurl" => $url->out(true),
             "categoriesurl" => (new moodle_url($url, ["action" => "categories"]))->out(true),
             "newurl" => (new moodle_url($url, ["action" => "new"]))->out(true),
+            "canteam" => has_capability("local/helpdesk:teammanage", \context_system::instance()),
+            "teamsurl" => (new moodle_url("/local/helpdesk/teams.php"))->out(true),
         ];
         if ($action === "new" || $action === "edit") {
             $data["editing"] = true;

@@ -25,6 +25,7 @@
     <p>{{#str}}departmentintro, local_helpdesk{{/str}}</p>
     <nav aria-label="{{#str}}departments, local_helpdesk{{/str}}" class="mb-3">
         <a class="btn btn-secondary" href="{{{listurl}}}">{{#str}}departments, local_helpdesk{{/str}}</a>
+        {{#canteam}}<a class="btn btn-secondary" href="{{{teamsurl}}}">{{#str}}teams, local_helpdesk{{/str}}</a>{{/canteam}}
         <a class="btn btn-secondary" href="{{{categoriesurl}}}">{{#str}}departmentcategories, local_helpdesk{{/str}}</a>
         {{#canviewtickets}}<a class="btn btn-secondary" href="{{{ticketsurl}}}">{{#str}}tickets, local_helpdesk{{/str}}</a>{{/canviewtickets}}
     </nav>

@@ -114,7 +114,19 @@ class category {
 
         require_capability("local/helpdesk:categorydelete", context_system::instance());
 
-        return $DB->delete_records("local_helpdesk_category", ["id" => $this->id]);
+        $factory = \core\lock\lock_config::get_lock_factory("local_helpdesk_department");
+        $lock = $factory->get_lock("management", 10);
+        if (!$lock) {
+            throw new \moodle_exception("departmentbusy", "local_helpdesk");
+        }
+        try {
+            if ($DB->record_exists("local_helpdesk_team_cat", ["categoryid" => $this->id])) {
+                throw new \moodle_exception("teamcategorylinked", "local_helpdesk");
+            }
+            return $DB->delete_records("local_helpdesk_category", ["id" => $this->id]);
+        } finally {
+            $lock->release();
+        }
     }
 
     // Getters.

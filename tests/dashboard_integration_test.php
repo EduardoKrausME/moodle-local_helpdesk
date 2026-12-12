@@ -92,6 +92,7 @@ final class dashboard_integration_test extends advanced_testcase {
             "local/helpdesk:categorymanage",
             "local/helpdesk:categorydelete",
             "local/helpdesk:departmentmanage",
+            "local/helpdesk:teammanage",
         ], array_keys($definitions));
     }
 }
