@@ -112,11 +112,11 @@ class navigation {
     }
 
     /**
-     * Function local_helpdesk_set_secondarynav
+     * Configure the secondary navigation for staff pages.
      *
      * @throws \core\exception\moodle_exception
-     * @throws coding_exception
-     * @throws dml_exception
+     * @throws \coding_exception
+     * @throws \dml_exception
      */
     public static function set_secondarynav(): void {
         global $PAGE;
@@ -138,7 +138,7 @@ class navigation {
      * @throws coding_exception
      * @throws dml_exception
      */
-    function local_helpdesk_get_navigation() {
+    public static function get_secondarynav(): \core\navigation\views\secondary {
         global $PAGE;
 
         $nav = new \core\navigation\views\secondary($PAGE);
