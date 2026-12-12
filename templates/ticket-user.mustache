@@ -18,237 +18,101 @@
     @template local_helpdesk/ticket-user
 
     Example context (json):
-    {
-        "subject": "Ticket Subject",
-        "description": "This is the description of the ticket.",
-        "ticketfiles_count": 2,
-        "ticketfiles": [
-            {
-                "fullurl": "http://example.com/file1.pdf",
-                "filename": "file1.pdf",
-                "mimetype": "application/pdf"
-            }
-        ],
-        "responses": [
-            {
-                "has_message": true,
-                "user_fullname": "John Doe",
-                "user_picture": "http://example.com/user.jpg",
-                "createdat": "2025-02-25 14:30",
-                "message": "This is the first response message.",
-                "responsefiles_count": 1,
-                "responsefiles": [
-                    {
-                        "fullurl": "http://example.com/responsefile.pdf",
-                        "filename": "responsefile.pdf",
-                        "mimetype": "application/pdf"
-                    }
-                ]
-            }
-        ],
-        "user": {
-            "phone1": "123-456-7890",
-            "phone2": "098-765-4321"
-        },
-        "idkey": "12345",
-        "course_fullname": "Course Name",
-        "user_fullname": "John Doe",
-        "user_picture": "http://example.com/user.jpg",
-        "has_closed": false,
-        "status": "open",
-        "status_translated": "Open",
-        "priority": "high",
-        "priority_translated": "High",
-        "category_translate": "General",
-        "createdat": "2025-02-20",
-        "allfiles_count": 1,
-        "allfiles": [
-            {
-                "fullurl": "http://example.com/attachment.pdf",
-                "filename": "attachment.pdf",
-                "mimetype": "application/pdf"
-            }
-        ],
-        "has_info": true,
-        "has_ticketmanage": true,
-        "status_options": [
-            { "key": "closed", "label": "Closed", "selected": "" }
-        ],
-        "priority_options": [
-            { "key": "low", "label": "Low", "selected": "" }
-        ],
-        "category_options": [
-            { "key": "technical", "label": "Technical", "selected": "" }
-        ]
-    }
+    {"user_fullname":"John Doe","category_translate":"Support"}
 }}
-<div class="col-md-5 col-lg-4 col-xxl-3">
+<aside class="col-md-5 col-lg-4 helpdesk-properties" aria-labelledby="helpdesk-properties-title">
     <div class="card">
-        <div class="card-header">
-            <div class="ticket-profile">
-                <div class="ticket-profile-user">
-                    <img alt="{{user_fullname}}" class="img-fluid " src="{{{user_picture}}}">
-                </div>
-                <div class="ml-3">
-                    <h6 class="mb-0">{{user_fullname}}</h6>
-                    {{#has_userdetails}}
-                    {{#user.phone1}}
-                        <div class="text-secondary">{{user.phone1}}</div>
-                    {{/user.phone1}}
-                    {{^user.phone1}}
-                        {{#user.phone2}}
-                            <div class="text-secondary">{{user.phone2}}</div>
-                        {{/user.phone2}}
-                    {{/user.phone1}}
-                    {{/has_userdetails}}
-                </div>
-            </div>
-        </div>
+        <div class="card-header"><h3 id="helpdesk-properties-title">{{#str}}detailproperties, local_helpdesk{{/str}}</h3></div>
         <div class="card-body">
+            {{#canchange}}
+                <form method="post" action="{{{ticketurl}}}" class="mb-3">
+                    <input type="hidden" name="id" value="{{idkey}}">
+                    <input type="hidden" name="central" value="{{central}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="expected" value="{{expected}}">
+                    <input type="hidden" name="property" value="status">
+                    <label for="helpdesk-property-status">{{#str}}ticketstatusshort, local_helpdesk{{/str}}</label>
+                    <div class="d-flex flex-wrap align-items-center">
+                        <select class="form-control mb-2" name="value" id="helpdesk-property-status">
+                            {{#status_options}}<option value="{{key}}" {{selected}}>{{label}}</option>{{/status_options}}
+                        </select>
+                        <button type="submit" class="btn btn-secondary btn-sm">{{#str}}detailsavestatus, local_helpdesk{{/str}}</button>
+                    </div>
+                </form>
+                <form method="post" action="{{{ticketurl}}}" class="mb-3">
+                    <input type="hidden" name="id" value="{{idkey}}">
+                    <input type="hidden" name="central" value="{{central}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="expected" value="{{expected}}">
+                    <input type="hidden" name="property" value="priority">
+                    <label for="helpdesk-property-priority">{{#str}}ticketpriorityshort, local_helpdesk{{/str}}</label>
+                    <div class="d-flex flex-wrap align-items-center">
+                        <select class="form-control mb-2" name="value" id="helpdesk-property-priority">
+                            {{#priority_options}}<option value="{{key}}" {{selected}}>{{label}}</option>{{/priority_options}}
+                        </select>
+                        <button type="submit" class="btn btn-secondary btn-sm">{{#str}}detailsavepriority, local_helpdesk{{/str}}</button>
+                    </div>
+                </form>
+            {{/canchange}}
+            <dl class="mb-3">
+                {{^canchange}}
+                    <dt>{{#str}}ticketstatusshort, local_helpdesk{{/str}}</dt><dd>{{status_translated}}</dd>
+                    <dt>{{#str}}ticketpriorityshort, local_helpdesk{{/str}}</dt><dd>{{priority_translated}}</dd>
+                {{/canchange}}
+                <dt>{{#str}}ticketcategoryshort, local_helpdesk{{/str}}</dt><dd>{{category_translate}}</dd>
+                {{#staff}}
+                    <dt>{{#str}}department, local_helpdesk{{/str}}</dt><dd>{{departmentname}}</dd>
+                    <dt>{{#str}}teamname, local_helpdesk{{/str}}</dt><dd>{{teamname}}</dd>
+                    <dt>{{#str}}workflowagent, local_helpdesk{{/str}}</dt><dd>{{agentname}}</dd>
+                {{/staff}}
+                <dt>{{#str}}ticketcreatedat, local_helpdesk{{/str}}</dt><dd>{{createdat}}</dd>
+                <dt>{{#str}}detailupdated, local_helpdesk{{/str}}</dt><dd>{{updatedat}}</dd>
+            </dl>
             {{#has_workflow}}
-                <div class="mb-3">
-                    <a class="btn btn-secondary btn-sm" href="{{{workflowurl}}}">{{#str}}workflowtitle, local_helpdesk{{/str}}</a>
-                </div>
+                <a class="btn btn-secondary btn-sm mb-2" href="{{{workflowurl}}}">{{#str}}workflowtitle, local_helpdesk{{/str}}</a>
             {{/has_workflow}}
-            <div id="profile-tabs" style="display: none">
-                <ul>
-                    <li><a href="#tabs-1">{{#str}}ticketid, local_helpdesk{{/str}}</a></li>
-                    {{#has_requester_info}}
-                    <li><a href="#tabs-2">{{#str}}user{{/str}}</a></li>
-                    {{/has_requester_info}}
-                    {{#has_requester_courses}}
-                    <li><a href="#tabs-4">{{#str}}courses{{/str}}</a></li>
-                    {{/has_requester_courses}}
-                </ul>
-                <div id="tabs-1" class="about-list pt-3">
-                    {{#profile_fields}}
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <strong>{{label}}:</strong>
-                            <span class="text-secondary text-break">{{value}}</span>
-                        </div>
-                    {{/profile_fields}}
-                    <div class="d-flex justify-content-between align-items-center">
-                        <strong>{{#str}}ticketid, local_helpdesk{{/str}}:</strong>
-                        <span class="text-secondary">#{{{idkey}}}</span>
-                    </div>
-                    {{#course_fullname}}
-                        <div class="d-flex justify-content-between align-items-center mt-3">
-                            <strong>{{#str}}course{{/str}}:</strong>
-                            <span class="text-secondary">{{course_fullname}}</span>
-                        </div>
-                    {{/course_fullname}}
-                    {{#has_closed}}
-                        <div class="d-flex justify-content-between align-items-center mt-3">
-                            <strong>{{#str}}ticketstatus, local_helpdesk{{/str}}:</strong>
-                            <span class="badge status-{{status}}">{{status_translated}}</span>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-3">
-                            <strong>{{#str}}ticketpriority, local_helpdesk{{/str}}:</strong>
-                            <span class="badge priority-{{priority}}">{{priority_translated}}</span>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-3">
-                            <strong>{{#str}}ticketcategory, local_helpdesk{{/str}}:</strong>
-                            <span class="text-secondary">{{category_translate}}</span>
-                        </div>
-                    {{/has_closed}}
-                    {{^has_closed}}
-                        <div class="d-flex justify-content-between align-items-center mt-3">
-                            <strong>{{#str}}ticketstatusshort, local_helpdesk{{/str}}:</strong>
-                            {{#hasticketmanage}}
-                                <select name="changue_status"
-                                        id="changue_status"
-                                        data-column="status"
-                                        style="max-width: 138px;">
-                                    {{#status_options}}
-                                        <option value="{{{key}}}" {{selected}}>{{label}}</option>
-                                    {{/status_options}}
-                                </select>
-                            {{/hasticketmanage}}
-                            {{^hasticketmanage}}
-                                <span class="badge status-{{status}}">{{status_translated}}</span>
-                            {{/hasticketmanage}}
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-3">
-                            <strong>{{#str}}ticketpriorityshort, local_helpdesk{{/str}}:</strong>
-
-                            {{#hasticketmanage}}
-                                <select name="changue_priority" id="changue_priority"
-                                        data-column="priority"
-                                        style="max-width: 138px;">
-                                    {{#priority_options}}
-                                        <option value="{{{key}}}" {{selected}}>{{label}}</option>
-                                    {{/priority_options}}
-                                </select>
-                            {{/hasticketmanage}}
-                            {{^hasticketmanage}}
-                                <span class="badge priority-{{priority}}">{{priority_translated}}</span>
-                            {{/hasticketmanage}}
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-3">
-                            <strong>{{#str}}ticketcategoryshort, local_helpdesk{{/str}}:</strong>
-                            {{#hasticketmanage}}
-                                <select name="changue_category"
-                                        id="changue_category"
-                                        data-column="category"
-                                        style="max-width: 138px;">
-                                    {{#category_options}}
-                                        <option value="{{{key}}}" {{selected}}>{{label}}</option>
-                                    {{/category_options}}
-                                </select>
-                            {{/hasticketmanage}}
-                            {{^hasticketmanage}}
-                                <span class="text-secondary">{{category_translate}}</span>
-                            {{/hasticketmanage}}
-                        </div>
-                    {{/has_closed}}
-                    <div class="d-flex justify-content-between align-items-center mt-3">
-                        <strong>{{#str}}ticketcreatedat, local_helpdesk{{/str}}:</strong>
-                        <span class="text-secondary">{{createdat}}</span>
-                    </div>
-                    {{#has_ticketdelete}}
-                        <div class="d-flex justify-content-between align-items-center mt-3">
-                            <strong>{{#str}}actions{{/str}}:</strong>
-                            <a href="{{{delete_url}}}" class="btn btn-danger btn-sm">{{#str}}deleteticket, local_helpdesk{{/str}}</a>
-                        </div>
-                    {{/has_ticketdelete}}
-                    <div class="alert alert-success"
-                         style="display:none"
-                         id="local_helpdesk_ticket_column"></div>
-                </div>
-                {{#has_requester_info}}
-                <div id="tabs-2" class="info">
-                    {{#detail}}{{> local_kopere_dashboard/profile_get_user_info}}{{/detail}}
-                </div>
-                {{/has_requester_info}}
-                {{#has_requester_courses}}
-                <div class="personalDev" id="tabs-4">
-                    <ul class="list-unstyled">
-                        {{#requester_courses}}
-                            <li class="mb-2"><a href="{{{url}}}">{{fullname}}</a></li>
-                        {{/requester_courses}}
-                    </ul>
-                </div>
-                {{/has_requester_courses}}
-
-
-            </div>
+            {{#staff}}
+                <a class="d-block mb-2" href="{{{historyurl}}}">{{#str}}workflowhistory, local_helpdesk{{/str}}</a>
+            {{/staff}}
+            {{#has_ticketdelete}}
+                <a class="btn btn-danger btn-sm" href="{{{delete_url}}}">{{#str}}deleteticket, local_helpdesk{{/str}}</a>
+            {{/has_ticketdelete}}
         </div>
     </div>
     <div class="card">
-        <div class="card-header">
-            <h5>{{#str}}attachment, local_helpdesk{{/str}}</h5>
-        </div>
-        {{#allfiles_count}}
-            <div class="card-body">
-                {{#allfiles}}
-                    <a class="ticket-attachments p-2 mb-2 w-100"
-                       target="_blank"
-                       href="{{{fullurl}}}">
-                        <p class="mb-0">{{{filename}}}</p>
-                        <p class="mb-0 text-secondary">{{{mimetype}}}</p>
-                    </a>
-                {{/allfiles}}
+        <div class="card-header"><h3>{{#str}}detailrequester, local_helpdesk{{/str}}</h3></div>
+        <div class="card-body">
+            <div class="d-flex align-items-center mb-3">
+                {{#user_picture}}<img class="helpdesk-avatar mr-2" src="{{{user_picture}}}" alt="">{{/user_picture}}
+                <strong>{{user_fullname}}</strong>
             </div>
-        {{/allfiles_count}}
+            <dl>
+                {{#profile_fields}}<dt>{{label}}</dt><dd class="text-break">{{value}}</dd>{{/profile_fields}}
+            </dl>
+            {{#has_requester_info}}
+                <details class="mb-3">
+                    <summary>{{#str}}detailprofile, local_helpdesk{{/str}}</summary>
+                    {{#detail}}{{> local_kopere_dashboard/profile_get_user_info}}{{/detail}}
+                </details>
+            {{/has_requester_info}}
+            {{#has_requester_courses}}
+                <details class="mb-3">
+                    <summary>{{#str}}courses{{/str}}</summary>
+                    <ul class="list-unstyled mt-2">
+                        {{#requester_courses}}<li class="mb-2"><a href="{{{url}}}">{{fullname}}</a></li>{{/requester_courses}}
+                    </ul>
+                </details>
+            {{/has_requester_courses}}
+        </div>
     </div>
-</div>
+    <div class="card">
+        <div class="card-header"><h3>{{#str}}attachment, local_helpdesk{{/str}}</h3></div>
+        <div class="card-body">
+            <p class="small">{{attachmentcount}}</p>
+            {{#allfiles}}<a class="ticket-attachments p-2 mb-2 text-break" href="{{{fullurl}}}">{{filename}} ({{mimetype}})</a>{{/allfiles}}
+            {{^allfiles}}<p>{{#str}}detailnoattachments, local_helpdesk{{/str}}</p>{{/allfiles}}
+            {{#hasolderfiles}}<a class="btn btn-secondary btn-sm" href="{{{olderfilesurl}}}">{{#str}}detailolderfiles, local_helpdesk{{/str}}</a>{{/hasolderfiles}}
+            {{#hasnewerfiles}}<a class="btn btn-secondary btn-sm" href="{{{newerfilesurl}}}">{{#str}}detailnewerfiles, local_helpdesk{{/str}}</a>{{/hasnewerfiles}}
+        </div>
+    </div>
+</aside>

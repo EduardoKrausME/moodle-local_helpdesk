@@ -313,3 +313,34 @@
         width: 90%;
     }
 }
+
+.path-local-helpdesk .ticket-details .helpdesk-conversation,
+.path-local-helpdesk .ticket-details .helpdesk-properties {
+    min-width: 0;
+}
+.path-local-helpdesk .ticket-details .helpdesk-message-content {
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+}
+.path-local-helpdesk .ticket-details .helpdesk-message-content img {
+    max-width: 100%;
+    height: auto;
+}
+.path-local-helpdesk .ticket-details .helpdesk-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.path-local-helpdesk .ticket-details .helpdesk-response-editor {
+    display: block;
+}
+.path-local-helpdesk .ticket-details .helpdesk-properties dd {
+    overflow-wrap: anywhere;
+}
+.path-local-helpdesk .ticket-details .helpdesk-requester {
+    border-left: 4px solid #6c757d;
+}
+.path-local-helpdesk .ticket-details .helpdesk-event {
+    overflow-wrap: anywhere;
+}

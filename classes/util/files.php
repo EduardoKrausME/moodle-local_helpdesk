@@ -43,36 +43,35 @@ class files {
      * @throws \dml_exception
      */
     public static function all($filearea, $itemid) {
-        global $DB;
-
         $context = context_system::instance();
-
         $returnfiles = [];
-        $sql = "
-            SELECT *
-              FROM {files}
-             WHERE component   = 'local_helpdesk'
-               AND filearea    = :filearea
-               AND itemid      = :itemid
-               AND filename LIKE '__%'";
-        $files = $DB->get_records_sql($sql, ["filearea" => $filearea, "itemid" => $itemid]);
+        $files = get_file_storage()->get_area_files($context->id, "local_helpdesk", $filearea, $itemid,
+            "filepath ASC, filename ASC, id ASC", false);
         foreach ($files as $file) {
-            $path = implode("/", [
-                $context->id,
-                "local_helpdesk",
-                $filearea,
-                $file->itemid,
-                $file->filename,
-            ]);
-            $filemustache = [
-                "fullurl" => moodle_url::make_file_url("/pluginfile.php", "/{$path}", false)->out(),
-                "filename" => $file->filename,
-                "mimetype" => $file->mimetype,
-                "has_image" => strpos($file->mimetype, "image") === 0,
-            ];
-            $returnfiles[] = $filemustache;
+            $returnfiles[] = self::describe($file);
         }
-
         return $returnfiles;
+    }
+
+    /**
+     * Present a stored file with the full path and a safe raster preview.
+     *
+     * @param \stored_file $file Stored file.
+     * @return array
+     */
+    public static function describe(\stored_file $file): array {
+        $context = $file->get_contextid();
+        $filearea = $file->get_filearea();
+        $itemid = $file->get_itemid();
+        $image = in_array($file->get_mimetype(), ["image/png", "image/jpeg", "image/gif", "image/webp"], true);
+        return [
+            "fullurl" => moodle_url::make_pluginfile_url($context, "local_helpdesk", $filearea, $itemid,
+                $file->get_filepath(), $file->get_filename(), true)->out(true),
+            "previewurl" => $image ? moodle_url::make_pluginfile_url($context, "local_helpdesk", $filearea, $itemid,
+                $file->get_filepath(), $file->get_filename())->out(true) : "",
+            "filename" => $file->get_filename(),
+            "mimetype" => $file->get_mimetype(),
+            "has_image" => $image,
+        ];
     }
 }

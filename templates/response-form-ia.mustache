@@ -24,102 +24,89 @@
 
 }}
 
-<button class="btn btn-success" type="button" disabled
-     id="ai_btn_response_create">{{#str}}ai_btn_response_create, local_helpdesk{{/str}}</button>
-
-<div class="d-none" id="modal-response-form-ia">
-    <div>{{#str}}ai_create_response_desc, local_helpdesk{{/str}}</div>
-    <textarea id="ia-message"
-              style="width: 100%;height: 80px;"></textarea>
-    <button id="create-message"
-            class="btn btn-info">{{#str}}ai_create_response_message, local_helpdesk{{/str}}</button>
-    <div id="sugestion-ia"
-         style="border-left: 3px solid #9E9E9E;margin: 10px;padding-left: 10px; display: none"></div>
-    <button id="save-close"
-            class="btn btn-success"
-            style="display: none">{{#str}}ai_like_message, local_helpdesk{{/str}}</button>
-</div>
-
+<button class="btn btn-success" type="button" disabled id="ai_btn_response_create" data-ticketid="{{ticketid}}"
+        data-title="{{#str}}ai_title, local_helpdesk{{/str}}" data-loading="{{#str}}loading{{/str}}">
+    {{#str}}ai_btn_response_create, local_helpdesk{{/str}}
+</button>
+<template id="modal-response-form-ia">
+    <div class="form-group">
+        <label for="ia-message">{{#str}}ai_create_response_desc, local_helpdesk{{/str}}</label>
+        <textarea class="form-control" id="ia-message" rows="4"></textarea>
+    </div>
+    <button id="create-message" class="btn btn-info" type="button">{{#str}}ai_create_response_message, local_helpdesk{{/str}}</button>
+    <div id="sugestion-ia" class="border-left pl-3 my-3" role="status" aria-live="polite"></div>
+    <button id="save-close" class="btn btn-success" type="button" hidden>{{#str}}ai_like_message, local_helpdesk{{/str}}</button>
+</template>
 {{#js}}
-require(["jquery", "core/ajax", "core/notification", "core/modal_factory", "editor_tiny/editor"],
-function($, Ajax, Notification, ModalFactory, tiny) {
-
-    $("#ai_btn_response_create").prop("disabled", false);
-
-    $("#ia-message").on("input", function() {
-        let messageLength = $(this).val().length;
-        $("#sugestion-ia").prop("disabled", messageLength <= 10);
-    });
-
-    var modal = false;
-
-    $("#ai_btn_response_create").click(function() {
-        if (modal) {
-            modal.show();
-        } else {
-
-            ModalFactory.create({
-                type: ModalFactory.types.DEFAULT,
-                title: "{{#str}}ai_title, local_helpdesk{{/str}}",
-                body: $("#modal-response-form-ia").html(),
-            }).then(function(_modal) {
-                modal = _modal;
-                if (!modal.root) {
-                    modal.root = modal._root;
-                }
-                modal.show();
-                modal.root.find(".modal-dialog")
-                        .addClass("modal-xl").addClass("kopere-dashboard-modal");
-
-                $("#modal-response-form-ia").remove();
-
-                $("#create-message").click(aiCompletions);
-
-                $("#save-close").click(function() {
-                    var editor = tiny.getInstanceForElementId("id_message");
-                    editor.execCommand("mceInsertContent", false, $("#sugestion-ia").html());
-
-                    modal.hide();
-                });
-
-                return _modal;
-            }).catch(Notification.exception);
-        }
-    });
-
-    function aiCompletions() {
-        $("#save-close").hide();
-
-        let count = 0;
-        $("#sugestion-ia").show().html("{{#str}}loading{{/str}}.");
-        var interval = setInterval(function() {
-            count = (count + 1) % 4; // Toggles between 0, 1, 2, 3
-            $("#sugestion-ia").html("{{#str}}loading{{/str}}" + ".".repeat(count));
-        }, 500);
-        setTimeout(function() {
-            clearInterval(interval);
-        }, 30000);
-
-        Ajax.call([{
-            methodname: "local_helpdesk_ai_tickets",
-            args: {
-                ticketid: "{{{ticketid}}}",
-                message: $("#ia-message").val(),
-            }
-        }])[0].then(function(data) {
-            clearInterval(interval);
-
-            if (data.error) {
-                $("#sugestion-ia").show().html(data.error);
-                $("#save-close").hide();
-            } else {
-                $("#save-close").show();
-                $("#sugestion-ia").show().html(data.success);
-            }
-
-            return data;
-        }).catch(Notification.exception);
+require(["jquery", "core/ajax", "core/notification", "core/modal", "editor_tiny/editor"],
+function($, Ajax, Notification, Modal, tiny) {
+    const trigger = document.getElementById("ai_btn_response_create");
+    const source = document.getElementById("modal-response-form-ia");
+    if (!trigger || !source || trigger.dataset.helpdeskReady) {
+        return;
     }
-
+    trigger.dataset.helpdeskReady = "1";
+    trigger.disabled = false;
+    let modalPromise = null;
+    trigger.addEventListener("click", function() {
+        if (!modalPromise) {
+            modalPromise = Modal.create({title: trigger.dataset.title, body: source.innerHTML, large: true})
+                .then(async function(modal) {
+                    await modal.getBodyPromise();
+                    const root = modal.getRoot()[0];
+                    const input = root.querySelector("#ia-message");
+                    const create = root.querySelector("#create-message");
+                    const result = root.querySelector("#sugestion-ia");
+                    const save = root.querySelector("#save-close");
+                    create.addEventListener("click", async function() {
+                        create.disabled = true;
+                        save.hidden = true;
+                        result.textContent = trigger.dataset.loading;
+                        try {
+                            const data = await Ajax.call([{
+                                methodname: "local_helpdesk_ai_tickets",
+                                args: {ticketid: Number(trigger.dataset.ticketid), message: input.value}
+                            }])[0];
+                            if (data.error) {
+                                result.textContent = data.error;
+                            } else if (data.success) {
+                                // The external API returns Moodle-formatted and cleaned HTML.
+                                result.innerHTML = data.success;
+                                save.hidden = false;
+                            }
+                        } catch (error) {
+                            result.textContent = "";
+                            Notification.exception(error);
+                        } finally {
+                            create.disabled = false;
+                        }
+                    });
+                    save.addEventListener("click", function() {
+                        const editor = tiny.getInstanceForElementId("id_message");
+                        if (editor) {
+                            editor.execCommand("mceInsertContent", false, result.innerHTML);
+                        } else {
+                            const field = document.getElementById("id_message");
+                            if (field) {
+                                field.value += result.innerHTML;
+                                field.dispatchEvent(new Event("input", {bubbles: true}));
+                            }
+                        }
+                        modal.hide();
+                    });
+                    return modal;
+                }).catch(function(error) {
+                    modalPromise = null;
+                    Notification.exception(error);
+                    return null;
+                });
+        }
+        modalPromise.then(function(modal) {
+            if (modal) {
+                modal.show();
+                modal.getRoot()[0].querySelector("#ia-message").focus();
+            }
+        });
+    });
 });
 {{/js}}

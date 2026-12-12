@@ -27,7 +27,6 @@ namespace local_helpdesk\form;
 use local_helpdesk\access;
 use local_helpdesk\mail\ticket_mail;
 use local_helpdesk\model\ticket;
-use moodle_url;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -43,9 +42,21 @@ class response_controller {
      *
      * @param ticket $ticket
      * @param bool $hasticketmanage
-     * @return string
+     * @return void
      */
     public function insert_response($ticket, $hasticketmanage) {
+        $this->prepare($ticket, $hasticketmanage)->display();
+    }
+
+    /**
+     * Process the native form before any page output, returning it for rendering.
+     *
+     * @param ticket $ticket Ticket.
+     * @param bool $hasticketmanage Management permission.
+     * @param string $returntoken Central navigation state.
+     * @return response_form
+     */
+    public function prepare(ticket $ticket, bool $hasticketmanage, string $returntoken = ""): response_form {
         global $USER;
 
         $context = $ticket->get_courseid()
@@ -55,15 +66,18 @@ class response_controller {
             throw new \required_capability_exception($context, "local/helpdesk:view", "nopermissions", "");
         }
 
-        $form = new response_form(null, ["ticket" => $ticket, "hasticketmanage" => $hasticketmanage]);
+        $returnurl = \local_helpdesk\local\central_return::ticket_url((int)$ticket->get_idkey(), $returntoken);
+        $form = new response_form(new \moodle_url("/local/helpdesk/ticket.php"), [
+            "ticket" => $ticket, "hasticketmanage" => $hasticketmanage,
+        ]);
 
         if ($form->is_cancelled()) {
-            redirect(new moodle_url("/local/helpdesk/ticket.php?id={$ticket->get_idkey()}"));
+            redirect($returnurl);
         } else if ($data = $form->get_data()) {
             [$ticket, $response] = \local_helpdesk\local\ticket_lock::run((int)$ticket->get_id(),
                 static function(ticket $item) use ($data, $USER): array {
                     $reply = \local_helpdesk\local\ticket_workflow::reply($item, (int)$USER->id,
-                        $data->message["text"]);
+                        clean_param($data->message["text"], PARAM_CLEANHTML));
                     if ($data->attachment) {
                         file_save_draft_area_files($data->attachment, \context_system::instance()->id,
                             "local_helpdesk", "response", $reply->get_id(), ["subdirs" => true, "embed" => true]);
@@ -78,14 +92,15 @@ class response_controller {
                 });
             (new ticket_mail())->send_response($ticket, $response);
 
-            redirect(new moodle_url("/local/helpdesk/ticket.php?id={$ticket->get_idkey()}"));
+            redirect($returnurl);
         } else {
             $form->set_data([
-                "id" => $ticket->get_id(),
+                "id" => $ticket->get_idkey(),
                 "idkey" => $ticket->get_idkey(),
+                "central" => $returntoken,
             ]);
         }
 
-        $form->display();
+        return $form;
     }
 }

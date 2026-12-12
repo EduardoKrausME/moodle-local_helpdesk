@@ -21,39 +21,22 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-define(["jquery", "core/ajax", "core/notification", "jqueryui"], function($, Ajax, Notification, ui) {
+define(["jquery"], function ($) {
     return {
-        init: function(idkey) {
-            $("#profile-tabs").show(300).tabs();
-            $("#area-resonse").show(300);
-
-            $("#response-message-open").click(function() {
-                $("#response-message-area").hide(300);
-                $(".response-message").show(300);
-            });
-
-            $("#id_buttonar_resolvedbutton").removeClass("btn-primary").addClass("btn-info");
-            $("#id_buttonar_closebutton").removeClass("btn-primary").addClass("btn-danger");
-
-            $("#changue_status,#changue_priority,#changue_category").on("change", function() {
-                var value = $(this).val();
-
-                Ajax.call([{
-                    methodname: "local_helpdesk_ticket_column",
-                    args: {
-                        idkey: idkey,
-                        column: $(this).attr("data-column"),
-                        value: value,
-                    }
-                }])[0].then(function(data) {
-                    $("#local_helpdesk_ticket_column").show(200).html(data.status);
-                    setTimeout(function() {
-                        $("#local_helpdesk_ticket_column").show(200);
-                    }, 2000);
-
-                    return data;
-                }).catch(Notification.exception);
-            });
+        /**
+         * Style native form controls without hiding the reply editor or requiring JavaScript for changes.
+         */
+        init: function() {
+            const resolved = document.getElementById("id_buttonar_resolvedbutton");
+            const closed = document.getElementById("id_buttonar_closebutton");
+            if (resolved) {
+                resolved.classList.remove("btn-primary");
+                resolved.classList.add("btn-info");
+            }
+            if (closed) {
+                closed.classList.remove("btn-primary");
+                closed.classList.add("btn-danger");
+            }
         }
     };
 });

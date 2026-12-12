@@ -71,7 +71,8 @@ final class ticket_history {
         $last = $DB->get_field_sql("SELECT MAX(id) FROM {local_helpdesk_ticket_history} WHERE ticketid = :id",
             ["id" => $item->get_id()]);
         return hash("sha256", serialize([
-            (int)$item->get_id(), (string)$item->get_status(), (int)$item->get_categoryid(), $item->get_departmentid(),
+            (int)$item->get_id(), (string)$item->get_status(), (string)$item->get_priority(),
+            (int)$item->get_categoryid(), $item->get_departmentid(),
             $item->get_teamid(), $item->get_assigneduserid(), (int)$item->get_updatedat(), (int)$last,
         ]));
     }

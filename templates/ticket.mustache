@@ -18,160 +18,95 @@
     @template local_helpdesk/ticket
 
     Example context (json):
-    {
-        "subject": "Ticket Subject",
-        "description": "This is the description of the ticket.",
-        "ticketfiles_count": 2,
-        "ticketfiles": [
-            {
-                "fullurl": "http://example.com/file1.pdf",
-                "filename": "file1.pdf",
-                "mimetype": "application/pdf"
-            }
-        ],
-        "responses": [
-            {
-                "has_message": true,
-                "user_fullname": "John Doe",
-                "user_picture": "http://example.com/user.jpg",
-                "createdat": "2025-02-25 14:30",
-                "message": "This is the first response message.",
-                "responsefiles_count": 1,
-                "responsefiles": [
-                    {
-                        "fullurl": "http://example.com/responsefile.pdf",
-                        "filename": "responsefile.pdf",
-                        "mimetype": "application/pdf"
-                    }
-                ]
-            }
-        ],
-        "user": {
-            "phone1": "123-456-7890",
-            "phone2": "098-765-4321"
-        },
-        "idkey": "12345",
-        "course_fullname": "Course Name",
-        "user_fullname": "John Doe",
-        "user_picture": "http://example.com/user.jpg",
-        "has_closed": false,
-        "status": "open",
-        "status_translated": "Open",
-        "priority": "high",
-        "priority_translated": "High",
-        "category_translate": "General",
-        "createdat": "2025-02-20",
-        "allfiles_count": 1,
-        "allfiles": [
-            {
-                "fullurl": "http://example.com/attachment.pdf",
-                "filename": "attachment.pdf",
-                "mimetype": "application/pdf"
-            }
-        ],
-        "has_info": true,
-        "has_ticketmanage": true,
-        "status_options": [
-            { "key": "closed", "label": "Closed", "selected": "" }
-        ],
-        "priority_options": [
-            { "key": "low", "label": "Low", "selected": "" }
-        ],
-        "category_options": [
-            { "key": "technical", "label": "Technical", "selected": "" }
-        ]
-    }
+    {"subject":"Course access","idkey":12345,"returnurl":"/local/helpdesk/index.php","responses":[]}
 }}
-
-<div class="card">
-    <div class="card-header">
-        <h5>{{{subject}}}</h5>
+<div class="ticket-details">
+    <nav class="mb-3" aria-label="{{#str}}tickets, local_helpdesk{{/str}}">
+        <a href="{{{returnurl}}}">{{#str}}detailback, local_helpdesk{{/str}}</a>
+    </nav>
+    <div class="mb-3">
+        <div class="small">#{{idkey}}</div>
+        <h2 class="text-break">{{subject}}</h2>
+        <span class="badge status-{{status}}">{{status_translated}}</span>
+        <span class="badge priority-{{priority}}">{{priority_translated}}</span>
     </div>
-    <div class="card-body">
-        <div class="ml-5">
-            {{{description}}}
-        </div>
-        {{#ticketfiles_count}}
-            <div class="d-flex flex-wrap row">
-                {{#ticketfiles}}
-                    <div class="mb-3 col-6 col-sm-4">
-                        <a class="ticket-attachments p-3 w-100"
-                           target="_blank"
-                           href="{{{fullurl}}}">
-                            <h6 class="mb-0">{{{filename}}}</h6>
-                            <p class="mb-0 text-secondary">{{{mimetype}}}</p>
-                        </a>
-                    </div>
-                {{/ticketfiles}}
-            </div>
-        {{/ticketfiles_count}}
-    </div>
-</div>
-
-{{#responses}}
-    {{#has_message}}
-        <div class="shadow-sm border-0 card">
-            <div class="card-header response-header">
-                <img alt="{{{user_fullname}}}" class="img-fluid" src="{{{user_picture}}}">
-                <h6 class="mb-0">{{user_fullname}}</h6>
-                <div style="margin-left: auto;"><em style="font-size: .8em">{{createdat}}</em></div>
-            </div>
-            <div class="card-body">
-                <div class="ml-5">
-                    {{{message}}}
+    <div class="row">
+        <section class="col-md-7 col-lg-8 helpdesk-conversation" aria-labelledby="helpdesk-conversation-title">
+            <h3 id="helpdesk-conversation-title">{{#str}}detailconversation, local_helpdesk{{/str}}</h3>
+            <article class="card helpdesk-message">
+                <div class="card-header">
+                    <strong>{{#str}}detailrequester, local_helpdesk{{/str}}: {{user_fullname}}</strong>
+                    <div class="small">{{createdat}}</div>
                 </div>
-                {{#responsefiles_count}}
-                    {{#responsefiles}}
-                        <div class="mt-2">
-                            <a class="ticket-attachments p-3 w-100"
-                               target="_blank"
-                               href="{{{fullurl}}}">
-                                {{#has_image}}
-                                    <img src="{{{fullurl}}}"
-                                         alt="{{{filename}}}"
-                                         style="width: 100%">
-                                {{/has_image}}
-                                {{^has_image}}
-                                    <h6 class="mb-0">{{{filename}}}</h6>
-                                    <p class="mb-0 text-secondary">{{{mimetype}}}</p>
-                                {{/has_image}}
-                            </a>
+                <div class="card-body">
+                    <div class="helpdesk-message-content">{{{description}}}</div>
+                    {{#ticketfiles}}
+                        <a class="ticket-attachments p-2 mt-2 text-break" href="{{{fullurl}}}">{{filename}} ({{mimetype}})</a>
+                    {{/ticketfiles}}
+                </div>
+            </article>
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                <span>{{conversationcount}}</span>
+                {{#hasolder}}<a class="btn btn-secondary btn-sm" href="{{{olderurl}}}">{{#str}}detailolder, local_helpdesk{{/str}}</a>{{/hasolder}}
+            </div>
+            {{#responses}}
+                {{#has_message}}
+                    <article class="card helpdesk-message {{#is_requester}}helpdesk-requester{{/is_requester}}">
+                        <div class="card-header response-header flex-wrap">
+                            {{#user_picture}}<img alt="" class="helpdesk-avatar" src="{{{user_picture}}}">{{/user_picture}}
+                            <div><strong>{{user_fullname}}</strong><div class="small">{{authorrole}}</div></div>
+                            <div class="ml-auto small">{{createdat}}</div>
                         </div>
-                    {{/responsefiles}}
-                {{/responsefiles_count}}
-            </div>
-        </div>
-    {{/has_message}}
-
-    {{#has_status}}
-        <div class="shadow-sm border-0 card ml-5 mb-2">
-            <div class="card-body response-header p-1 pl-3 pr-3">
-                <img alt="{{{user_fullname}}}" class="img-fluid" src="{{{user_picture}}}">
-                <h6 class="mb-0">{{user_fullname}}</h6>
-                <div>{{{message}}}</div>
-                <div style="margin-left:auto;"><em style="font-size: .8em">{{createdat}}</em></div>
-            </div>
-        </div>
-    {{/has_status}}
-{{/responses}}
-
-{{#can_reply}}
-<div id="area-resonse" class="mt-3 mt-5" style="display:none">
-    {{^has_closed}}
-        <div id="response-message-area" style="display:flex;gap:12px;">
-            <button id="response-message-open"
-                    class="btn btn-success">{{#str}}replytoticket, local_helpdesk{{/str}}
-            </button>
-
-            <div style="width:40px">&nbsp;</div>
-
-            <button id="response-message-resolved"
-                    class="btn btn-info">{{#str}}markticketasresolved, local_helpdesk{{/str}}
-            </button>
-            <button id="response-message-closed"
-                    class="btn btn-danger">{{#str}}markticketasclosed, local_helpdesk{{/str}}
-            </button>
-        </div>
-    {{/has_closed}}
+                        <div class="card-body">
+                            <div class="helpdesk-message-content">{{{message}}}</div>
+                            {{#responsefiles}}
+                                <a class="ticket-attachments p-2 mt-2 text-break" href="{{{fullurl}}}">
+                                    {{#has_image}}<img class="img-fluid d-block" loading="lazy" src="{{{previewurl}}}" alt="{{filename}}">{{/has_image}}
+                                    {{filename}} ({{mimetype}})
+                                </a>
+                            {{/responsefiles}}
+                        </div>
+                    </article>
+                {{/has_message}}
+                {{#has_status}}
+                    <div class="helpdesk-event border-left pl-3 py-2 mb-3">
+                        <div class="small"><strong>{{user_fullname}}</strong> · {{createdat}}</div>
+                        <div class="helpdesk-message-content">{{{message}}}</div>
+                        {{#responsefiles}}
+                            <a class="ticket-attachments p-2 mt-2 text-break" href="{{{fullurl}}}">{{filename}}</a>
+                        {{/responsefiles}}
+                    </div>
+                {{/has_status}}
+            {{/responses}}
+            {{^responses}}<p>{{#str}}detailnoresponses, local_helpdesk{{/str}}</p>{{/responses}}
+            {{#hasnewer}}
+                <div class="mb-3"><a class="btn btn-secondary btn-sm" href="{{{newerurl}}}">{{#str}}detailnewer, local_helpdesk{{/str}}</a>
+                    <a class="btn btn-link" href="{{{ticketurl}}}">{{#str}}detaillatest, local_helpdesk{{/str}}</a></div>
+            {{/hasnewer}}
+            {{#responseform}}
+                <section class="card helpdesk-response-editor" aria-labelledby="helpdesk-reply-title">
+                    <div class="card-header"><h3 id="helpdesk-reply-title">{{#str}}replytoticket, local_helpdesk{{/str}}</h3></div>
+                    <div class="card-body">{{{responseform}}}</div>
+                </section>
+            {{/responseform}}
+            {{#canmarkclosed}}
+                <form method="post" action="{{{ticketurl}}}" class="d-flex flex-wrap align-items-center mb-3">
+                    <input type="hidden" name="id" value="{{idkey}}">
+                    <input type="hidden" name="central" value="{{central}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="expected" value="{{expected}}">
+                    {{#canmarkresolved}}
+                        <button class="btn btn-info mr-2 mb-2" name="newstatus" value="resolved" type="submit">
+                            {{#str}}markticketasresolved, local_helpdesk{{/str}}
+                        </button>
+                    {{/canmarkresolved}}
+                    <button class="btn btn-danger mb-2" name="newstatus" value="closed" type="submit">
+                        {{#str}}markticketasclosed, local_helpdesk{{/str}}
+                    </button>
+                </form>
+            {{/canmarkclosed}}
+            {{#has_closed}}<p class="alert alert-info">{{#str}}ticketclosed, local_helpdesk{{/str}}</p>{{/has_closed}}
+        </section>
+        {{> local_helpdesk/ticket-user}}
+    </div>
 </div>
-{{/can_reply}}

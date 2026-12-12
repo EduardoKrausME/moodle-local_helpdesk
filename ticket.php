@@ -25,11 +25,9 @@
 use core\output\notification;
 use local_helpdesk\access;
 use local_helpdesk\form\response_controller;
-use local_helpdesk\model\category;
-use local_helpdesk\model\response;
 use local_helpdesk\model\ticket;
-use local_helpdesk\util\files;
-use local_helpdesk\local\requester_profile;
+use local_helpdesk\local\central_return;
+use local_helpdesk\local\ticket_detail_page;
 
 require_once(__DIR__ . "/../../config.php");
 require_once(__DIR__ . "/lib.php");
@@ -55,17 +53,14 @@ if (!$context || !access::can_view_ticket($ticket, $context)) {
     throw new required_capability_exception($context ?? context_system::instance(), "local/helpdesk:viewall", "nopermissions", "");
 }
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url("/local/helpdesk/ticket.php?id={$ticketid}"));
+$returntoken = central_return::request();
+$ticketurl = central_return::ticket_url((int)$ticket->get_idkey(), $returntoken);
+$PAGE->set_url($ticketurl);
 $PAGE->set_title($ticket->get_subject());
 $PAGE->set_heading($ticket->get_subject());
 
-$PAGE->requires->jquery();
-$PAGE->requires->jquery_plugin("ui");
-$PAGE->requires->jquery_plugin("ui-css");
-
 $hasticketmanage = access::can_manage_ticket($ticket, $context);
 $canreply = access::can_reply($ticket, $context);
-$hasuserdetails = $hasticketmanage || (int)$USER->id === (int)$ticket->get_userid();
 $hasticketdelete = is_siteadmin();
 
 \local_helpdesk\output\page::start();
@@ -87,12 +82,12 @@ if ($action == "delete") {
     $PAGE->set_heading(get_string("deleteticket", "local_helpdesk"));
 
     $PAGE->navbar->add(get_string("tickets", "local_helpdesk"),
-        new moodle_url("/local/helpdesk/"));
+        central_return::url($returntoken));
     $PAGE->navbar->add($ticket->get_subject(),
-        new moodle_url("/local/helpdesk/ticket.php?id={$ticketid}"));
+        $ticketurl);
     $PAGE->navbar->add(get_string("deleteticket", "local_helpdesk"));
 
-    if (optional_param("confirm", "", PARAM_TEXT) == md5($ticket->get_id() . sesskey())) {
+    if (data_submitted() && hash_equals(md5($ticket->get_id() . sesskey()), optional_param("confirm", "", PARAM_TEXT))) {
         require_sesskey();
 
         \local_helpdesk\local\ticket_lock::run((int)$ticket->get_id(), static function(ticket $item) {
@@ -100,17 +95,16 @@ if ($action == "delete") {
             $item->delete();
         });
 
-        redirect(new moodle_url("/local/helpdesk/index.php"),
+        redirect(central_return::url($returntoken),
             get_string("deletesuccessticket", "local_helpdesk"), null,
             \core\output\notification::NOTIFY_SUCCESS);
     }
 
     \local_helpdesk\output\page::header();
 
-    $cancelurl = new moodle_url("/local/helpdesk/ticket.php", ["id" => $ticket->get_idkey()]);
-    $continueurl = new moodle_url("/local/helpdesk/ticket.php",
+    $cancelurl = $ticketurl;
+    $continueurl = central_return::ticket_url((int)$ticket->get_idkey(), $returntoken,
         [
-            "id" => $ticket->get_idkey(),
             "action" => "delete",
             "confirm" => md5($ticket->get_id() . sesskey()),
             "sesskey" => sesskey(),
@@ -126,136 +120,42 @@ if ($action == "delete") {
 }
 
 $newstatus = optional_param("newstatus", false, PARAM_TEXT);
-if ($newstatus && in_array($newstatus, [ticket::STATUS_CLOSED, ticket::STATUS_RESOLVED])) {
+if ($newstatus && data_submitted() && in_array($newstatus, [ticket::STATUS_CLOSED, ticket::STATUS_RESOLVED], true)) {
     if (!$canreply) {
         throw new required_capability_exception($context, "local/helpdesk:view", "nopermissions", "");
     }
     require_sesskey();
-    $ticket->change_status($newstatus);
-    redirect(new moodle_url("/local/helpdesk/ticket.php?id={$ticketid}"));
+    \local_helpdesk\local\ticket_workflow::transition((int)$ticket->get_id(), $newstatus, "",
+        (int)$USER->id, required_param("expected", PARAM_ALPHANUM));
+    redirect($ticketurl);
 }
 
 $PAGE->navbar->add(get_string("tickets", "local_helpdesk"),
-    new moodle_url("/local/helpdesk/"));
+    central_return::url($returntoken));
 $PAGE->navbar->add($ticket->get_subject(),
-    new moodle_url("/local/helpdesk/ticket.php?id={$ticketid}"));
+    $ticketurl);
 
-// Categorys.
-$categorys = category::get_all(null, null, "name ASC");
-$categoryoptions = [];
-/** @var category $category */
-foreach ($categorys as $category) {
-    if ((int)$category->get_id() !== (int)$ticket->get_categoryid()
-            && (!$hasticketmanage || !access::can_manage_category((int)$category->get_id(), $context))) {
-        continue;
-    }
-    $categoryoptions[] = [
-        "key" => $category->get_id(),
-        "label" => $category->get_name(),
-        "selected" => $ticket->get_categoryid() == $category->get_id() ? "selected" : "",
-    ];
+$property = optional_param("property", "", PARAM_ALPHA);
+if ($property !== "" && data_submitted()) {
+    require_sesskey();
+    ticket_detail_page::update($ticket, $property, required_param("value", PARAM_ALPHA),
+        required_param("expected", PARAM_ALPHANUM));
+    redirect($ticketurl, get_string("workflowsaved", "local_helpdesk"));
 }
 
-$requesterdetails = $hasuserdetails ? requester_profile::details($ticket) : [];
-$requestercourses = $hasuserdetails ? requester_profile::courses($ticket) : [];
-
-$templatecontext = [
-    "status_options" => \local_helpdesk\local\ticket_workflow::options($ticket),
-    "priority_options" => ticket::get_priority_options($ticket->get_priority()),
-    "category_options" => $categoryoptions,
-    "user" => $requesterdetails,
-    "user_fullname" => fullname($ticket->get_user()),
-    "user_picture" => (new user_picture($ticket->get_user()))->get_url($PAGE),
-
-    "profile_fields" => $hasuserdetails
-        ? array_values((new \local_helpdesk\local\profile_fields())->for_ticket($ticket)) : [],
-    "has_userdetails" => $hasuserdetails,
-    "has_requester_info" => !empty($requesterdetails),
-    "has_requester_courses" => !empty($requestercourses),
-    "requester_courses" => $requestercourses,
-    "detail" => ["user" => $requesterdetails],
-
-    "id" => $ticket->get_id(),
-    "idkey" => $ticket->get_idkey(),
-    "subject" => $ticket->get_subject(),
-    "status" => $ticket->get_status(),
-    "status_translated" => $ticket->get_status_translated(),
-    "priority" => $ticket->get_priority(),
-    "priority_translated" => $ticket->get_priority_translated(),
-    "category" => $ticket->get_categoryid(),
-    "category_translate" => $ticket->get_category()->get_name(),
-    "createdat" => userdate($ticket->get_createdat()),
-    "description" => $ticket->get_description(),
-
-    "hasticketmanage" => $hasticketmanage,
-    "has_workflow" => $hasticketmanage || ($canreply
-        && in_array($ticket->get_status(), [ticket::STATUS_RESOLVED, ticket::STATUS_CLOSED], true)),
-    "workflowurl" => (new moodle_url("/local/helpdesk/workflow.php", ["id" => $ticket->get_idkey()]))->out(true),
-    "can_reply" => $canreply,
-    "has_ticketdelete" => $hasticketdelete,
-    "delete_url" => new moodle_url("/local/helpdesk/ticket.php", [
-        "id" => $ticket->get_idkey(),
-        "action" => "delete",
-    ]),
-
-    "responses" => [],
-    "allfiles" => [],
-];
-
-$files = files::all("ticket", $ticket->get_id());
-$templatecontext["ticketfiles_count"] = count($files);
-$templatecontext["ticketfiles"] = array_values($files);
-$templatecontext["allfiles"] = array_values($files);
-
-$responses = response::get_all(null, ["ticketid" => $ticket->get_id()], "createdat ASC");
-/** @var response $response */
-foreach ($responses as $response) {
-
-    $responsefiles = files::all("response", $response->get_id());
-    $templatecontext["allfiles"] = array_merge($templatecontext["allfiles"], $responsefiles);
-
-    $templatecontext["responses"][] = [
-        "user" => $response->get_user(),
-        "user_fullname" => fullname($response->get_user()),
-        "user_picture" => (new user_picture($response->get_user()))->get_url($PAGE),
-
-        "message" => $response->get_message(),
-        "createdat" => userdate($response->get_createdat()),
-
-        "responsefiles_count" => count($responsefiles),
-        "responsefiles" => $responsefiles,
-
-        "has_message" => $response->get_type() == response::TYPE_MESSAGE,
-        "has_status" => $response->get_type() == response::TYPE_STATUS,
-        "has_info" => $response->get_type() == response::TYPE_INFO,
-    ];
+$form = null;
+if (!$ticket->has_closed() && $canreply) {
+    $form = (new response_controller())->prepare($ticket, $hasticketmanage, $returntoken);
 }
-
-$templatecontext["allfiles_count"] = count($templatecontext["allfiles"]);
-$templatecontext["has_closed"] = $ticket->has_closed();
+$templatecontext = ticket_detail_page::prepare($ticket, $returntoken,
+    optional_param("conversationpage", 0, PARAM_INT), optional_param("snapshot", 0, PARAM_INT),
+    optional_param("attachmentpage", 0, PARAM_INT));
 
 \local_helpdesk\output\page::header();
-
-echo \html_writer::start_tag("div", ["class" => "ticket-details row"]);
-echo \html_writer::start_tag("div", ["class" => "col-md-7 col-lg-8 col-xxl-9"]);
-
-echo $OUTPUT->render_from_template("local_helpdesk/ticket", $templatecontext);
-
-// Closed ticket not answered.
-if ($ticket->get_status() != ticket::STATUS_CLOSED && $canreply) {
-    echo \html_writer::start_tag("div", ["class" => "response-message card"]);
-    $responsecontroller = new response_controller();
-    $responsecontroller->insert_response($ticket, $hasticketmanage);
-    echo \html_writer::end_tag("div");
-} else if ($ticket->get_status() == ticket::STATUS_CLOSED) {
-    $message = get_string("ticketclosed", "local_helpdesk");
-    echo $PAGE->get_renderer("core")->render(new notification($message, "success"));
+if ($form) {
+    $templatecontext["responseform"] = $form->render();
 }
-
-echo \html_writer::end_tag("div");
-echo $OUTPUT->render_from_template("local_helpdesk/ticket-user", $templatecontext);
-echo \html_writer::end_tag("div");
-
-$PAGE->requires->js_call_amd("local_helpdesk/ticket", "init", [$ticket->get_idkey()]);
+echo $OUTPUT->render_from_template("local_helpdesk/ticket", $templatecontext);
+$PAGE->requires->js_call_amd("local_helpdesk/ticket", "init");
 
 \local_helpdesk\output\page::finish();

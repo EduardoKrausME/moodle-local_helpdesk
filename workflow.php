@@ -35,7 +35,9 @@ if (!$context || !\local_helpdesk\access::can_view_ticket($item, $context)) {
     throw new required_capability_exception($context ?? context_system::instance(), "local/helpdesk:view", "nopermissions", "");
 }
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url("/local/helpdesk/workflow.php", ["id" => $item->get_idkey()]));
+$PAGE->set_url(new moodle_url("/local/helpdesk/workflow.php", [
+    "id" => $item->get_idkey(), "central" => \local_helpdesk\local\central_return::request(),
+]));
 $PAGE->set_title(get_string("workflowtitle", "local_helpdesk"));
 $PAGE->set_heading(get_string("workflowtitle", "local_helpdesk"));
 (new \local_helpdesk\local\workflow_page())->display($item);

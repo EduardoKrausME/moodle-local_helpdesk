@@ -98,7 +98,9 @@ A central utiliza predicados SQL por contexto real de cada chamado, com as mesma
 
 Depende de 04–05. Abas autorizadas todos/meus/não atribuídos/meus departamentos, pesquisa e filtros existentes mais período, departamento, equipe, responsável; visualizações pessoais salvas e seleção múltipla. Paginação e ordenação estáveis no servidor, ACL antes de contagem, consultas parametrizadas, perfil via API nativa com resolução em lote e sem vazamento de opções, preservar filtros na navegação. Aceite: testes de combinação de filtros, paginação, escopo, performance com volume, acessibilidade e mobile.
 
-## 07 — Tela de atendimento
+## 07 — Tela de atendimento (implementação autorizada)
+
+A conversa utiliza páginas de 25 respostas com ordenação estável e snapshot por ID, autores resolvidos em lote e anexos da página. O painel de anexos possui paginação independente, incluindo os arquivos originais e os arquivos das respostas legadas. Mantém mensagens e status legados na conversa, com histórico estruturado exclusivo de atendentes na página de fluxo, evitando duplicação simultânea. Registros info não passam a ser exibidos. O retorno carrega somente filtros normalizados e página; nenhuma URL externa ou concessão de acesso. Os formulários nativos permanecem visíveis sem depender de JavaScript próprio, e as alterações de situação e prioridade revalidam ACL e assinatura sob lock. Não há alteração de schema nem de versão.
 
 Depende de 05–06. Conversa principal e propriedades laterais, histórico, anexos e informações acadêmicas autorizadas, estado vazio e mobile. Reutilizar formulários, File API e integrações existentes. Não antecipar notas privadas nesta etapa; mostrar apenas dados acadêmicos permitidos pelas capacidades nativas do curso/atividade. Aceite: respostas, propriedades, anexos, navegação, teclado e privacidade, sem alterações acadêmicas.
 

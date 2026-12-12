@@ -48,7 +48,8 @@ final class workflow_page {
         if (!$staff && !$reopen) {
             throw new \required_capability_exception($context, "local/helpdesk:ticketmanage", "nopermissions", "");
         }
-        $returnurl = new moodle_url("/local/helpdesk/ticket.php", ["id" => $item->get_idkey()]);
+        $returntoken = central_return::request();
+        $returnurl = central_return::ticket_url((int)$item->get_idkey(), $returntoken);
         if (data_submitted()) {
             require_sesskey();
             $action = required_param("action", PARAM_ALPHA);
@@ -69,9 +70,9 @@ final class workflow_page {
             }
             redirect($returnurl, get_string("workflowsaved", "local_helpdesk"));
         }
-        $url = new moodle_url("/local/helpdesk/workflow.php", ["id" => $item->get_idkey()]);
+        $url = new moodle_url("/local/helpdesk/workflow.php", ["id" => $item->get_idkey(), "central" => $returntoken]);
         $data = [
-            "url" => $url->out(true), "returnurl" => $returnurl->out(true),
+            "url" => $url->out(true), "returnurl" => $returnurl->out(true), "central" => $returntoken,
             "id" => $item->get_idkey(), "subject" => $item->get_subject(), "sesskey" => sesskey(),
             "expected" => ticket_history::fingerprint($item), "canreopen" => $reopen, "staff" => $staff,
             "canassign" => $staff && !$item->has_closed(),

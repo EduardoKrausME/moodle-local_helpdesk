@@ -333,3 +333,34 @@
 [data-bs-theme="dark"] .mcp-promo h3,[data-bs-theme="dark"] .mcp-promo__badge,[data-bs-theme="dark"] .mcp-promo ul {color:#e2edf8}
 [data-bs-theme="dark"] .mcp-promo p {color:#bfcedb}
 @media(max-width:576px) {.mcp-promo {gap:.75rem;padding:1rem 2.8rem 1rem 1rem}.mcp-promo__icon {display:none}}
+
+.path-local-helpdesk .ticket-details .helpdesk-conversation,
+.path-local-helpdesk .ticket-details .helpdesk-properties {
+    min-width: 0;
+}
+.path-local-helpdesk .ticket-details .helpdesk-message-content {
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+}
+.path-local-helpdesk .ticket-details .helpdesk-message-content img {
+    max-width: 100%;
+    height: auto;
+}
+.path-local-helpdesk .ticket-details .helpdesk-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+.path-local-helpdesk .ticket-details .helpdesk-response-editor {
+    display: block;
+}
+.path-local-helpdesk .ticket-details .helpdesk-properties dd {
+    overflow-wrap: anywhere;
+}
+.path-local-helpdesk .ticket-details .helpdesk-requester {
+    border-left: 4px solid #6c757d;
+}
+.path-local-helpdesk .ticket-details .helpdesk-event {
+    overflow-wrap: anywhere;
+}

@@ -94,7 +94,7 @@ final class ticket_list_page {
             "profile_filters" => $staff ? $profiles->filters($visible, $filters["profile_filter"]) : [],
             "status_options" => ticket::get_status_options($filters["find_status"], true),
             "priority_options" => ticket::get_priority_options($filters["find_priority"]),
-            "tickets" => $this->rows($result, $profiles, $staff),
+            "tickets" => $this->rows($result, $profiles, $staff, central_return::encode($filters, $result["page"])),
             "has_manage" => $staff, "has_viewall" => $canlistothers, "can_create" => $cancreate,
             "has_categorymanage" => has_capability("local/helpdesk:categorymanage", $context),
             "has_siteconfig" => has_capability("moodle/site:config", $context),
@@ -159,19 +159,7 @@ final class ticket_list_page {
      * @return array
      */
     private function params(array $filters): array {
-        $params = ["filterapplied" => 1];
-        foreach ($filters as $key => $value) {
-            if ($key === "profile_filter") {
-                foreach ($value as $id => $hash) {
-                    $params["profile_filter[{$id}]"] = $hash;
-                }
-            } else if (in_array($key, ["createdfrom", "createdto", "updatedfrom", "updatedto"], true)) {
-                $params[$key] = $this->date($value);
-            } else {
-                $params[$key] = $value;
-            }
-        }
-        return $params;
+        return central_return::parameters($filters);
     }
 
     /**
@@ -235,9 +223,10 @@ final class ticket_list_page {
      * @param array $result Query result.
      * @param profile_fields $profiles Native profile service.
      * @param bool $staff Staff list.
+     * @param string $returntoken Encoded central navigation state.
      * @return array
      */
-    private function rows(array $result, profile_fields $profiles, bool $staff): array {
+    private function rows(array $result, profile_fields $profiles, bool $staff, string $returntoken): array {
         global $PAGE, $USER;
         $records = $result["records"];
         $users = $this->records("user", array_merge(array_column($records, "userid"), array_column($records, "assigneduserid")));
@@ -276,11 +265,9 @@ final class ticket_list_page {
                     ? ($agent && !$agent->deleted ? fullname($agent) : get_string("workflowunassigned", "local_helpdesk")) : "",
                 "createdat" => userdate($record->createdat, get_string("strftimedatetimeshort", "langconfig")),
                 "can_manage_ticket" => $manage, "has_ticketdelete" => is_siteadmin(),
-                "ticketurl" => (new moodle_url("/local/helpdesk/ticket.php", ["id" => $record->idkey]))->out(true),
+                "ticketurl" => central_return::ticket_url((int)$record->idkey, $returntoken)->out(true),
                 "editurl" => (new moodle_url("/local/helpdesk/index.php", ["action" => "edit", "id" => $record->idkey]))->out(true),
-                "delete_url" => (new moodle_url("/local/helpdesk/ticket.php", [
-                    "id" => $record->idkey, "action" => "delete",
-                ]))->out(true),
+                "delete_url" => central_return::ticket_url((int)$record->idkey, $returntoken, ["action" => "delete"])->out(true),
             ];
         }
         return $rows;
