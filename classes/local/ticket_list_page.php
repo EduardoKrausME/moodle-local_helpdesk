@@ -265,6 +265,8 @@ final class ticket_list_page {
                     ? ($agent && !$agent->deleted ? fullname($agent) : get_string("workflowunassigned", "local_helpdesk")) : "",
                 "createdat" => userdate($record->createdat, get_string("strftimedatetimeshort", "langconfig")),
                 "can_manage_ticket" => $manage, "has_ticketdelete" => is_siteadmin(),
+                "claimreview" => $manage && !$record->assigneduserid
+                    && in_array($record->status, distribution_candidates::active_statuses(), true),
                 "ticketurl" => central_return::ticket_url((int)$record->idkey, $returntoken)->out(true),
                 "editurl" => (new moodle_url("/local/helpdesk/index.php", ["action" => "edit", "id" => $record->idkey]))->out(true),
                 "delete_url" => central_return::ticket_url((int)$record->idkey, $returntoken, ["action" => "delete"])->out(true),

@@ -32,6 +32,7 @@
             <a class="btn btn-secondary" href="{{{editurl}}}">{{#str}}edit{{/str}}</a>
             <a class="btn btn-secondary" href="{{{membersurl}}}">{{#str}}teammembers, local_helpdesk{{/str}}</a>
             <a class="btn btn-secondary" href="{{{categoriesurl}}}">{{#str}}categories, local_helpdesk{{/str}}</a>
+            <a class="btn btn-secondary" href="{{{distributionurl}}}">{{#str}}distribution, local_helpdesk{{/str}}</a>
         </nav>
     {{/detail}}
     {{#listing}}
@@ -110,6 +111,31 @@
             <a class="btn btn-secondary" href="{{{listurl}}}">{{#str}}cancel{{/str}}</a>
         </form>
     {{/editing}}
+    {{#distributionview}}
+        <h3>{{#str}}distribution, local_helpdesk{{/str}}</h3>
+        <p>{{#str}}distributionhelp, local_helpdesk{{/str}}</p>
+        <form method="post" action="{{url}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="distribution">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="distributionexpected" value="{{distributionexpected}}">
+            <div class="mb-3">
+                <label for="distributionmode">{{#str}}distributionmode, local_helpdesk{{/str}}</label>
+                <select class="form-select" id="distributionmode" name="distributionmode">
+                    {{#distributionmodes}}
+                        <option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                    {{/distributionmodes}}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="distributionlimit">{{#str}}distributionlimit, local_helpdesk{{/str}}</label>
+                <input class="form-control" id="distributionlimit" name="distributionlimit" type="number"
+                       min="0" max="10000" required value="{{distributionlimit}}" aria-describedby="distribution-limit-help">
+                <p class="small" id="distribution-limit-help">{{#str}}distributionlimithelp, local_helpdesk{{/str}}</p>
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}}savechanges{{/str}}</button>
+        </form>
+    {{/distributionview}}
     {{#changingstatus}}
         <p>{{#str}}teamstatusimpact, local_helpdesk{{/str}}</p>
         <form method="post" action="{{url}}">

@@ -69,8 +69,62 @@ final class ticket_assignment {
      */
     public static function apply(ticket $item, int $categoryid, int $teamid, int $userid, int $actor,
             string $reason = ""): bool {
-        global $DB;
         access::require_manage_ticket($item, $categoryid, $actor);
+        return self::persist($item, $categoryid, $teamid, $userid, $actor, $reason);
+    }
+
+    /**
+     * Create and distribute a new ticket atomically; never accepts an existing ticket.
+     * The creator is not granted management authority by the automatic policy.
+     *
+     * @param ticket $item New ticket.
+     * @param int $actor Authenticated creator.
+     * @return void
+     */
+    public static function create(ticket $item, int $actor): void {
+        $context = access::ticket_context($item);
+        if ($item->get_id() || $item->get_status() !== ticket::STATUS_OPEN || $item->get_assigneduserid()
+                || $item->get_teamid() || $item->get_departmentid() || !$context || !access::can_create($context, $actor)
+                || ((int)$item->get_userid() !== $actor && !access::can_manage_all($context, $actor))) {
+            throw new \required_capability_exception($context ?? \context_system::instance(),
+                "local/helpdesk:view", "nopermissions", "");
+        }
+        ticket_lock::create(static function() use ($item, $actor) {
+            global $DB;
+            $context = access::ticket_context($item);
+            if (!$context || !access::can_create($context, $actor)
+                    || ((int)$item->get_userid() !== $actor && !access::can_manage_all($context, $actor))
+                    || ($item->get_courseid() && !access::can_manage_all($context, $actor)
+                        && !can_access_course(get_course((int)$item->get_courseid()), $actor, "", true))) {
+                throw new \required_capability_exception($context ?? \context_system::instance(),
+                    "local/helpdesk:view", "nopermissions", "");
+            }
+            $DB->get_record("local_helpdesk_category", ["id" => $item->get_categoryid()], "id", MUST_EXIST);
+            $item->save();
+            $choice = ticket_distribution::choose($item);
+            if ($choice) {
+                [$team, $userid, $cursor] = $choice;
+                self::persist($item, (int)$item->get_categoryid(), (int)$team->id, $userid, $actor,
+                    "automatic:" . $team->distributionmode);
+                $DB->set_field("local_helpdesk_team", "distributioncursor", $cursor, ["id" => $team->id]);
+            }
+        });
+    }
+
+    /**
+     * Shared persistence for authorised manual and creation-time automatic routing.
+     *
+     * @param ticket $item Locked or newly inserted ticket.
+     * @param int $categoryid Destination category.
+     * @param int $teamid Destination team.
+     * @param int $userid Assignee.
+     * @param int $actor Authenticated actor.
+     * @param string $reason Audit reason.
+     * @return bool
+     */
+    private static function persist(ticket $item, int $categoryid, int $teamid, int $userid, int $actor,
+            string $reason): bool {
+        global $DB;
         $category = $DB->get_record("local_helpdesk_category", ["id" => $categoryid], "*", MUST_EXIST);
         $departmentid = (int)$category->departmentid;
         $before = self::routing($item);
@@ -83,6 +137,12 @@ final class ticket_assignment {
             throw new moodle_exception("workflowclosed", "local_helpdesk");
         }
         self::validate($item, $categoryid, $departmentid, $teamid, $userid);
+        if ($teamid && $userid && in_array($item->get_status(), distribution_candidates::active_statuses(), true)) {
+            $limit = (int)$DB->get_field("local_helpdesk_team", "distributionlimit", ["id" => $teamid], MUST_EXIST);
+            if ($limit && distribution_candidates::workload($userid, (int)$item->get_id()) >= $limit) {
+                throw new moodle_exception("distributioncapacity", "local_helpdesk");
+            }
+        }
         $DB->update_record("local_helpdesk_ticket", (object)[
             "id" => $item->get_id(), "categoryid" => $categoryid, "departmentid" => $after["departmentid"] ?: null,
             "teamid" => $teamid ?: null, "assigneduserid" => $userid ?: null,

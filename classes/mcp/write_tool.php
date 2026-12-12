@@ -352,7 +352,7 @@ final class write_tool extends base_tool {
             'createdat' => $now,
             'updatedat' => $now,
         ]);
-        $item->save();
+        \local_helpdesk\local\ticket_assignment::create($item, (int)$identity->userid);
         (new ticket_mail())->send_ticket($item);
         return ['id' => (int)$item->get_id(), 'idkey' => (int)$item->get_idkey(),
             'status' => $item->get_status(), 'created' => true];

@@ -244,6 +244,45 @@ final class mcp_provider_test extends \advanced_testcase {
     }
 
     /**
+     * MCP creation uses the same configured distribution policy as the Moodle form.
+     *
+     * @covers \local_helpdesk\mcp\write_tool
+     * @covers \local_helpdesk\local\ticket_assignment
+     * @covers \local_helpdesk\local\ticket_distribution
+     */
+    public function test_mcp_creation_distribution(): void {
+        global $DB;
+        $this->require_mcp();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $agent = $this->getDataGenerator()->create_user();
+        $departments = new \local_helpdesk\local\department_service();
+        $department = $departments->save(0, "MCP distribution", "", 0);
+        $category = $DB->insert_record("local_helpdesk_category", (object)[
+            "name" => "MCP distribution", "description" => "", "createdat" => time(),
+        ]);
+        $departments->associate($category, $department, 0, 0);
+        $teams = new \local_helpdesk\local\team_service();
+        $team = $teams->save(0, $department, "MCP team", "", 0);
+        $teams->set_category($team, $category, true);
+        $teams->add_members($team, [$agent->id]);
+        (new \local_helpdesk\local\staff_service())->change($agent->id, "enable");
+        $policy = \local_helpdesk\local\distribution_policy::fingerprint($teams->get($team));
+        \local_helpdesk\local\distribution_policy::save($team, "roundrobin", 1, $policy);
+        $identity = new authenticated_identity((int)$owner->id, "manual", ["read", "write"]);
+        $arguments = ["categoryid" => $category, "subject" => "MCP routing", "description" => "New request"];
+        $tool = new write_tool("create_ticket");
+        $tool->preview($arguments, $identity);
+        $this->assertFalse($DB->record_exists("local_helpdesk_ticket", ["userid" => $owner->id]));
+        $result = $tool->execute($arguments, $identity);
+        $item = $DB->get_record("local_helpdesk_ticket", ["id" => $result["id"]], "*", MUST_EXIST);
+        $this->assertEquals($agent->id, $item->assigneduserid);
+        $this->assertEquals($team, $item->teamid);
+        $this->assertEquals($owner->id, $item->userid);
+    }
+
+    /**
      * Viewall permits reading other people's tickets but not creating new tickets through MCP.
      *
      * @covers \local_helpdesk\mcp\read_tool

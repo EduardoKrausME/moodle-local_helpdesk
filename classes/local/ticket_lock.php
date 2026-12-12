@@ -73,4 +73,29 @@ final class ticket_lock {
             }
         }
     }
+
+    /**
+     * Serialise creation-time routing before the new ticket becomes visible to other transactions.
+     *
+     * @param callable $callback Creation and routing.
+     * @return void
+     */
+    public static function create(callable $callback): void {
+        global $DB;
+        $lock = lock_config::get_lock_factory("local_helpdesk_department")->get_lock("management", 10);
+        if (!$lock) {
+            throw new moodle_exception("departmentbusy", "local_helpdesk");
+        }
+        try {
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                $callback();
+                $transaction->allow_commit();
+            } catch (\Throwable $exception) {
+                $transaction->rollback($exception);
+            }
+        } finally {
+            $lock->release();
+        }
+    }
 }

@@ -63,6 +63,11 @@ final class team_page {
                     optional_param("expected", "", PARAM_ALPHANUM));
                 $target = ["action" => "edit", "id" => $id];
                 break;
+            case "distribution":
+                distribution_policy::save($id, required_param("distributionmode", PARAM_ALPHA),
+                    required_param("distributionlimit", PARAM_INT), required_param("distributionexpected", PARAM_ALPHANUM));
+                $target = ["action" => "distribution", "id" => $id];
+                break;
             case "activate":
             case "deactivate":
                 $service->set_active($id, $action === "activate", required_param("expected", PARAM_ALPHANUM));
@@ -145,12 +150,22 @@ final class team_page {
             $data += (array)$team;
             $data["expected"] = $service->fingerprint($team);
             $data["available"] = $team->active && $team->departmentactive;
-            foreach (["edit", "members", "categories"] as $view) {
+            foreach (["edit", "members", "categories", "distribution"] as $view) {
                 $data[$view . "url"] = (new moodle_url($url, ["action" => $view, "id" => $id]))->out(true);
             }
             $data["detail"] = true;
             if ($action === "edit") {
                 $data["editing"] = true;
+            } else if ($action === "distribution") {
+                $data["distributionview"] = true;
+                $data["distributionexpected"] = distribution_policy::fingerprint($team);
+                $data["distributionmodes"] = [];
+                foreach (distribution_policy::strategies() as $mode) {
+                    $data["distributionmodes"][] = [
+                        "key" => $mode, "label" => get_string("distributionmode_" . $mode, "local_helpdesk"),
+                        "selected" => $mode === $team->distributionmode,
+                    ];
+                }
             } else if ($action === "activate" || $action === "deactivate") {
                 $data["changingstatus"] = true;
                 $data["activate"] = $action === "activate";

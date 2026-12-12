@@ -82,6 +82,7 @@ final class ticket_detail_page {
             "detail" => ["user" => $profile], "requester_courses" => $courses,
             "profile_fields" => $details && $active ? array_values((new profile_fields())->for_ticket($item)) : [],
             "staff" => $staff, "can_reply" => $reply, "has_closed" => $item->has_closed(),
+            "claimteams" => $staff ? ticket_distribution::claim_options($item, (int)$USER->id) : [],
             "canchange" => $staff && !$item->has_closed(),
             "canmarkresolved" => $reply && !$item->has_closed() && $item->get_status() !== ticket::STATUS_RESOLVED,
             "canmarkclosed" => $reply && !$item->has_closed(),
@@ -119,6 +120,9 @@ final class ticket_detail_page {
                 "attachmentpage" => $attachments["page"],
             ])->out(true),
         ];
+        $result["canclaim"] = !empty($result["claimteams"]);
+        $result["claimunavailable"] = $staff && !$item->get_assigneduserid() && !$result["canclaim"]
+            && in_array($item->get_status(), distribution_candidates::active_statuses(), true);
         if ($staff) {
             $department = $item->get_departmentid() ?: (int)($category->departmentid ?? 0);
             $team = $item->get_teamid();

@@ -279,6 +279,11 @@
                         <td>{{createdat}}</td>
                         {{#has_manage}}
                             <td>
+                                {{#claimreview}}
+                                    <a href="{{{ticketurl}}}#helpdesk-properties-title" class="badge badge-secondary">
+                                        {{#str}}distributionclaimreview, local_helpdesk{{/str}}<span class="sr-only"> #{{idkey}}</span>
+                                    </a>
+                                {{/claimreview}}
                                 {{#can_manage_ticket}}<a href="{{{editurl}}}" class="badge badge-success">{{#str}}edit{{/str}}<span class="sr-only"> #{{idkey}}</span></a>{{/can_manage_ticket}}
                                 {{#has_ticketdelete}}<a href="{{{delete_url}}}" class="badge badge-danger ml-1">{{#str}}delete{{/str}}<span class="sr-only"> #{{idkey}}</span></a>{{/has_ticketdelete}}
                             </td>

@@ -373,5 +373,20 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121105, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121106) {
+        $table = new xmldb_table("local_helpdesk_team");
+        $fields = [
+            new xmldb_field("distributionmode", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL, null, "manual", "timemodified"),
+            new xmldb_field("distributionlimit", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0", "distributionmode"),
+            new xmldb_field("distributioncursor", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "0", "distributionlimit"),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026121106, "local", "helpdesk");
+    }
+
     return true;
 }

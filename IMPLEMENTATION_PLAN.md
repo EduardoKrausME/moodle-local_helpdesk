@@ -110,7 +110,9 @@ Tipo internal separado, sem alteração de datas operacionais, notificações, e
 
 Depende de 04,05,07. Visibilidade explicitamente privada em respostas/arquivos; não confundir com registros info/status existentes. Serviço central de filtragem em conversa, download, exportação, notificação, BI, MCP e AI. Sem envio ao solicitante; anexos com ACL no pluginfile; histórico auditável. Aceite: testes negativos de acesso direto e indireto por solicitante, auditor não autorizado e outra equipe, inclusive cache e links antigos.
 
-## 09 — Distribuição de chamados
+## 09 — Distribuição de chamados (implementação autorizada)
+
+Política por equipe, manual por padrão, com limite zero ilimitado e cursor circular não pessoal. A criação pela UI e MCP usa o mesmo serviço transacional; a distribuição só é feita no instante de criação, se exatamente uma equipe automática ativa estiver associada à categoria. Ambiguidade ou ausência de candidato mantém o chamado sem responsável. A carga conta open, progress, pending e onhold em todas as equipes; o desempate usa o último ID de histórico de atribuição e o ID do usuário. O limite é uma regra de admissão de novas atribuições, não uma redistribuição de chamados existentes nem uma restrição de reabertura. Assumir exige membro ativo, ACL atual, chamado ativo sem responsável e confirmação da versão do fluxo. O histórico de routing e os eventos existentes preservam o ator real e registram claim ou automatic:<estratégia>. Nenhuma tabela com novos dados pessoais é criada.
 
 Depende de 04–05. Atribuição manual, assumir chamado e opcional round-robin/menor carga por equipe/categoria. Elegibilidade por membro ativo, capacidade e escopo; locks e transação para concorrência, revalidar antes da escrita, registrar motivo e ator. Sem atribuição automática retroativa. Aceite: concorrência de duas atribuições, nenhuma pessoa elegível, usuário suspenso, transferência e rollback.
 

@@ -68,6 +68,21 @@
                 <dt>{{#str}}ticketcreatedat, local_helpdesk{{/str}}</dt><dd>{{createdat}}</dd>
                 <dt>{{#str}}detailupdated, local_helpdesk{{/str}}</dt><dd>{{updatedat}}</dd>
             </dl>
+            {{#canclaim}}
+                <form method="post" action="{{{ticketurl}}}" id="helpdesk-claim" class="mb-3">
+                    <input type="hidden" name="id" value="{{idkey}}">
+                    <input type="hidden" name="central" value="{{central}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="expected" value="{{expected}}">
+                    <input type="hidden" name="action" value="claim">
+                    <label for="claimteam">{{#str}}teamname, local_helpdesk{{/str}}</label>
+                    <select class="form-control mb-2" id="claimteam" name="claimteam" required>
+                        {{#claimteams}}<option value="{{id}}">{{name}}</option>{{/claimteams}}
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">{{#str}}distributionclaim, local_helpdesk{{/str}}</button>
+                </form>
+            {{/canclaim}}
+            {{#claimunavailable}}<p class="small">{{#str}}distributionunavailable, local_helpdesk{{/str}}</p>{{/claimunavailable}}
             {{#has_workflow}}
                 <a class="btn btn-secondary btn-sm mb-2" href="{{{workflowurl}}}">{{#str}}workflowtitle, local_helpdesk{{/str}}</a>
             {{/has_workflow}}

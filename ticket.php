@@ -119,6 +119,13 @@ if ($action == "delete") {
     die;
 }
 
+if ($action === "claim" && data_submitted()) {
+    require_sesskey();
+    \local_helpdesk\local\ticket_distribution::claim((int)$ticket->get_id(),
+        required_param("claimteam", PARAM_INT), required_param("expected", PARAM_ALPHANUM));
+    redirect($ticketurl, get_string("distributionclaimed", "local_helpdesk"));
+}
+
 $newstatus = optional_param("newstatus", false, PARAM_TEXT);
 if ($newstatus && data_submitted() && in_array($newstatus, [ticket::STATUS_CLOSED, ticket::STATUS_RESOLVED], true)) {
     if (!$canreply) {

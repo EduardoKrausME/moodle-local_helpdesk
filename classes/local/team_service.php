@@ -118,6 +118,7 @@ final class team_service {
         return hash("sha256", serialize([
             (int)$team->id, (int)$team->departmentid, $team->name, $team->description,
             (int)$team->active, (int)$team->sortorder, (int)$team->timemodified, (int)$team->departmentactive,
+            $team->distributionmode, (int)$team->distributionlimit,
         ]));
     }
 

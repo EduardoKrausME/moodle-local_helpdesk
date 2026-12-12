@@ -77,7 +77,7 @@ class ticket_controller {
                 "createdat" => time(),
                 "updatedat" => time(),
             ]);
-            $ticket->save();
+            \local_helpdesk\local\ticket_assignment::create($ticket, (int)$USER->id);
 
             $context = \context_system::instance();
             if ($data->attachment) {
