@@ -104,12 +104,10 @@ class provider implements
         $contextlist->add_from_sql(sprintf($sql, "local_helpdesk_ticket"), ["userid" => $userid]);
         $contextlist->add_from_sql(sprintf($sql, "local_helpdesk_response"), ["userid" => $userid]);
 
-        $contextlist->add_from_sql(
-            "SELECT ctx.id FROM {context} ctx
-              WHERE ctx.contextlevel = :level
-                AND EXISTS (SELECT 1 FROM {local_helpdesk_team_user} m WHERE m.userid = :userid)",
-            ["level" => CONTEXT_SYSTEM, "userid" => $userid]
-        );
+        global $DB;
+        if ($DB->record_exists("local_helpdesk_team_user", ["userid" => $userid])) {
+            $contextlist->add_system_context();
+        }
         return $contextlist;
     }
 

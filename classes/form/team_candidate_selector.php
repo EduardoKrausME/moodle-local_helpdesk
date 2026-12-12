@@ -27,7 +27,7 @@ namespace local_helpdesk\form;
 use local_helpdesk\local\team_service;
 use user_selector_base;
 
-defined("MOODLE_INTERNAL") || die();
+defined('MOODLE_INTERNAL') || die();
 
 require_once("{$CFG->dirroot}/user/selector/lib.php");
 
