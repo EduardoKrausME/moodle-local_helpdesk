@@ -86,7 +86,7 @@ if ($action == "add") {
     $controller->update_ticket($ticketid);
 }
 
-if ($hascategorymanage && !$DB->record_exists("local_helpdesk_category")) {
+if ($hascategorymanage && !$DB->record_exists("local_helpdesk_category", [])) {
     redirect(new moodle_url("/local/helpdesk/categories.php?actionform=add"),
         get_string("createcategoryfirst", "local_helpdesk"), null, "warning");
 }
