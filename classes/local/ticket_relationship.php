@@ -24,6 +24,7 @@
 
 namespace local_helpdesk\local;
 
+use local_helpdesk\access;
 use local_helpdesk\model\ticket;
 use moodle_exception;
 

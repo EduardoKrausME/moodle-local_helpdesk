@@ -162,7 +162,8 @@ final class data {
         global $DB;
         $writer = writer::with_context($context);
         $root = [get_string("pluginname", "local_helpdesk")];
-        $audits = $DB->get_records("local_helpdesk_rel_audit", ["userid" => $userid], "id", "id, relationid, kind, operation, primaryislow, timecreated");
+        $audits = $DB->get_records("local_helpdesk_rel_audit", ["userid" => $userid], "id",
+            "id, relationid, kind, operation, primaryislow, timecreated");
         if ($audits) {
             $writer->export_data(array_merge($root, [get_string("relationshipaudit", "local_helpdesk")]),
                 (object)["operations" => array_values($audits)]);
