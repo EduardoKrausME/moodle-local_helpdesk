@@ -43,8 +43,9 @@ final class ticket_list_acl {
      * Resolve each distinct ticket context once using native capabilities.
      *
      * @param int $userid Viewer.
+     * @param string|null $capability Additional capability required in each context.
      */
-    public function __construct(int $userid) {
+    public function __construct(int $userid, ?string $capability = null) {
         global $DB;
         $this->userid = $userid;
         if (!access::eligible($userid)) {
@@ -58,7 +59,7 @@ final class ticket_list_acl {
         )));
         foreach ($courses as $id) {
             $context = $id ? context_course::instance($id, IGNORE_MISSING) : $system;
-            if (!$context) {
+            if (!$context || ($capability !== null && !has_capability($capability, $context, $userid))) {
                 continue;
             }
             $manage = has_capability("local/helpdesk:ticketmanage", $context, $userid);

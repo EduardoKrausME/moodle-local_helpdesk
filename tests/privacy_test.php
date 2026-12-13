@@ -59,6 +59,34 @@ final class privacy_test extends provider_testcase {
     }
 
     /**
+     * Cross-requester links export only the subject's own ticket and disappear on erasure.
+     *
+     * @covers \local_helpdesk\local\ticket_relationship
+     */
+    public function test_relationship_privacy(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $owner = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $a = $this->conversation($owner->id);
+        $b = $this->conversation($other->id);
+        $expected = \local_helpdesk\local\ticket_relationship::fingerprint($a, $b, "related");
+        $id = \local_helpdesk\local\ticket_relationship::change((int)$a->get_id(), (int)$b->get_id(), "related", false, $expected);
+        $context = context_user::instance($owner->id);
+        $approved = new approved_contextlist($owner, "local_helpdesk", [$context->id]);
+        provider::export_user_data($approved);
+        $path = [get_string("pluginname", "local_helpdesk"), get_string("relationships", "local_helpdesk"), (string)$id];
+        $export = writer::with_context($context)->get_data($path);
+        $this->assertEquals($a->get_idkey(), $export->primarykey);
+        $this->assertNull($export->secondarykey);
+        provider::delete_data_for_user($approved);
+        $this->assertFalse($DB->record_exists("local_helpdesk_ticket_rel", ["id" => $id]));
+        $this->assertFalse($DB->record_exists("local_helpdesk_rel_audit", ["relationid" => $id]));
+        $this->assertTrue($DB->record_exists("local_helpdesk_ticket", ["id" => $b->get_id()]));
+    }
+
+    /**
      * The survey is exported for its requester and erased with the ticket.
      *
      * @covers \local_helpdesk\local\satisfaction

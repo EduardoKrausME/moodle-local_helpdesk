@@ -1,0 +1,127 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_helpdesk/relationships
+
+    Example context (json):
+    {"listing":true,"idkey":12345678,"subject":"Ticket","url":"/local/helpdesk/relationships.php"}
+}}
+<div class="helpdesk-relationships">
+    <p><a href="{{{returnurl}}}">{{#str}}tickets, local_helpdesk{{/str}} #{{idkey}}</a></p>
+    <h2>{{#str}}relationships, local_helpdesk{{/str}} — {{subject}}</h2>
+    {{#listing}}
+        <p>{{#str}}relationshiphelp, local_helpdesk{{/str}}</p>
+        {{#links}}
+            <div class="card mb-2"><div class="card-body">
+                <h3><a href="{{{ticketurl}}}">#{{idkey}} — {{subject}}</a></h3>
+                <p>{{kind}} {{direction}} · {{status}}</p>
+                {{#mergeurl}}<a class="btn btn-secondary" href="{{{mergeurl}}}">{{#str}}relationshipmergedview, local_helpdesk{{/str}}</a>{{/mergeurl}}
+                <a class="btn btn-secondary" href="{{{removeurl}}}">{{#str}}relationshipremove, local_helpdesk{{/str}}</a>
+            </div></div>
+        {{/links}}
+        {{^links}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/links}}
+        <form method="get" action="{{{url}}}" class="mb-3">
+            <input type="hidden" name="id" value="{{idkey}}">
+            <input type="hidden" name="central" value="{{central}}">
+            <label for="relationship-query">{{#str}}relationshipsearch, local_helpdesk{{/str}}</label>
+            <input class="form-control" type="search" name="query" id="relationship-query" value="{{query}}" maxlength="100" minlength="2" required>
+            <button class="btn btn-primary mt-2" type="submit">{{#str}}search{{/str}}</button>
+        </form>
+        {{#searched}}
+            {{^results}}<p>{{#str}}departmentempty, local_helpdesk{{/str}}</p>{{/results}}
+            {{#results}}
+                <form method="get" action="{{{url}}}" class="card mb-2"><div class="card-body">
+                    <h3>#{{idkey}} — {{subject}}</h3><p>{{status}} · {{priority}}</p>
+                    <input type="hidden" name="id" value="{{anchorid}}">
+                    <input type="hidden" name="central" value="{{central}}">
+                    <input type="hidden" name="action" value="preview">
+                    <input type="hidden" name="other" value="{{idkey}}">
+                    <label for="kind-{{idkey}}">{{#str}}relationshiptype, local_helpdesk{{/str}}</label>
+                    <select class="form-control" id="kind-{{idkey}}" name="kind">{{#kinds}}
+                        <option value="{{value}}">{{label}}</option>{{/kinds}}
+                    </select>
+                    <div class="form-check my-2">
+                        <input type="checkbox" class="form-check-input" id="reverse-{{idkey}}" name="reverse" value="1">
+                        <label for="reverse-{{idkey}}" class="form-check-label">{{#str}}relationshipreverse, local_helpdesk{{/str}}</label>
+                    </div>
+                    <button class="btn btn-secondary" type="submit">{{#str}}relationshippreview, local_helpdesk{{/str}}</button>
+                </div></form>
+            {{/results}}
+        {{/searched}}
+        {{#previousurl}}<a href="{{{previousurl}}}" class="btn btn-secondary">{{#str}}previous{{/str}}</a>{{/previousurl}}
+        {{#nexturl}}<a href="{{{nexturl}}}" class="btn btn-secondary">{{#str}}next{{/str}}</a>{{/nexturl}}
+    {{/listing}}
+    {{#preview}}
+        <h3>{{#str}}relationshippreview, local_helpdesk{{/str}} — {{kindlabel}}</h3>
+        {{#removing}}<p>{{#str}}relationshipremovehelp, local_helpdesk{{/str}}</p>{{/removing}}
+        {{^removing}}<p>{{#str}}relationshiphelp, local_helpdesk{{/str}}</p>{{/removing}}
+        <div class="row">
+            {{#primary}}<div class="col-md-6 mb-3"><div class="card card-body">
+                <h4>{{#str}}relationshipprimary, local_helpdesk{{/str}} #{{idkey}} — {{subject}}</h4>
+                <p>{{status}} · {{priority}}</p>
+                <p>{{#str}}relationshipmessages, local_helpdesk{{/str}}: {{messages}} · {{#str}}relationshipattachments, local_helpdesk{{/str}}: {{attachments}}</p>
+                {{#shownotes}}<p>{{#str}}relationshipnotes, local_helpdesk{{/str}}: {{notes}}</p>{{/shownotes}}
+            </div></div>{{/primary}}
+            {{#secondary}}<div class="col-md-6 mb-3"><div class="card card-body">
+                <h4>{{#str}}relationshipsecondary, local_helpdesk{{/str}} #{{idkey}} — {{subject}}</h4>
+                <p>{{status}} · {{priority}}</p>
+                <p>{{#str}}relationshipmessages, local_helpdesk{{/str}}: {{messages}} · {{#str}}relationshipattachments, local_helpdesk{{/str}}: {{attachments}}</p>
+                {{#shownotes}}<p>{{#str}}relationshipnotes, local_helpdesk{{/str}}: {{notes}}</p>{{/shownotes}}
+            </div></div>{{/secondary}}
+        </div>
+        {{#audit}}
+            <p class="small">{{kind}} · {{operation}} · {{date}}</p>
+        {{/audit}}
+        <form method="post" action="{{{url}}}">
+            <input type="hidden" name="id" value="{{idkey}}">
+            <input type="hidden" name="central" value="{{central}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="confirm">
+            <input type="hidden" name="other" value="{{other}}">
+            <input type="hidden" name="kind" value="{{kind}}">
+            <input type="hidden" name="reverse" value="{{reverse}}">
+            <input type="hidden" name="remove" value="{{remove}}">
+            <input type="hidden" name="expected" value="{{expected}}">
+            <button class="btn btn-primary" type="submit">{{#str}}relationshipconfirm, local_helpdesk{{/str}}</button>
+            <a href="{{{url}}}" class="btn btn-secondary">{{#str}}cancel{{/str}}</a>
+        </form>
+    {{/preview}}
+    {{#merged}}
+        <h3>{{#str}}relationshipmergedview, local_helpdesk{{/str}}</h3>
+        <p>{{#str}}relationshipreadonly, local_helpdesk{{/str}}</p>
+        {{#sources}}
+            <article class="card mb-3"><div class="card-body">
+                <h4><a href="{{{ticketurl}}}">#{{idkey}} — {{subject}}</a></h4>
+                <p>{{status}}</p><div>{{{description}}}</div>
+                {{#files}}<p><a href="{{{fullurl}}}">{{filename}}</a></p>{{/files}}
+            </div></article>
+        {{/sources}}
+        <h3>{{#str}}detailconversation, local_helpdesk{{/str}}</h3>
+        {{#responses}}
+            <article class="card mb-2 {{#has_internal}}helpdesk-internal-note{{/has_internal}}">
+                <div class="card-header">#{{sourcekey}} · {{user_fullname}} · {{createdat}}
+                    {{#has_internal}} · {{#str}}internalnote, local_helpdesk{{/str}}{{/has_internal}}
+                </div>
+                <div class="card-body">{{{message}}}
+                    {{#responsefiles}}<p><a href="{{{fullurl}}}">{{filename}}</a></p>{{/responsefiles}}
+                </div>
+            </article>
+        {{/responses}}
+        {{^responses}}<p>{{#str}}detailnoresponses, local_helpdesk{{/str}}</p>{{/responses}}
+        {{{paging}}}
+    {{/merged}}
+</div>

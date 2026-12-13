@@ -63,6 +63,18 @@ $capabilities = [
         "riskbitmask" => RISK_PERSONAL,
         "archetypes" => [],
     ],
+    "local/helpdesk:ticketrelate" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_PERSONAL,
+        "archetypes" => [],
+    ],
+    "local/helpdesk:ticketmerge" => [
+        "captype" => "write",
+        "contextlevel" => CONTEXT_SYSTEM,
+        "riskbitmask" => RISK_PERSONAL,
+        "archetypes" => [],
+    ],
     "local/helpdesk:viewsatisfaction" => [
         "captype" => "read",
         "contextlevel" => CONTEXT_SYSTEM,

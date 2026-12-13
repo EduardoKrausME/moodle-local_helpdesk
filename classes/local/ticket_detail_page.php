@@ -135,6 +135,10 @@ final class ticket_detail_page {
             $result["agentname"] = $agent ? fullname($agent) : get_string("workflowunassigned", "local_helpdesk");
         }
         $result["satisfaction"] = satisfaction::presentation($item, $returntoken);
+        if (relationship_policy::allowed($item)) {
+            $result["relationshipsurl"] = relationship_page::url($item, $returntoken)->out(true);
+            $result["relationships"] = relationship_page::listing($item, $returntoken);
+        }
         return $result;
     }
 

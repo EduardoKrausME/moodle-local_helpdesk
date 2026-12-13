@@ -40,6 +40,11 @@ final class data {
      */
     public static function user_tables(): array {
         return [
+            "local_helpdesk_rel_audit" => [
+                "userid" => "privacy:metadata:workflowuser", "relationid" => "privacy:metadata:relationshipid",
+                "kind" => "privacy:metadata:state", "operation" => "privacy:metadata:state",
+                "primaryislow" => "privacy:metadata:state", "timecreated" => "privacy:metadata:timestamps",
+            ],
             "local_helpdesk_satisfaction" => [
                 "userid" => "privacy:metadata:workflowuser", "ticketid" => "privacy:metadata:ticketid",
                 "cycle" => "privacy:metadata:satisfactioncycle", "rating" => "privacy:metadata:satisfactionrating",
@@ -157,6 +162,24 @@ final class data {
         global $DB;
         $writer = writer::with_context($context);
         $root = [get_string("pluginname", "local_helpdesk")];
+        $audits = $DB->get_records("local_helpdesk_rel_audit", ["userid" => $userid], "id", "id, relationid, kind, operation, primaryislow, timecreated");
+        if ($audits) {
+            $writer->export_data(array_merge($root, [get_string("relationshipaudit", "local_helpdesk")]),
+                (object)["operations" => array_values($audits)]);
+        }
+        $links = $DB->get_records_sql(
+            "SELECT r.id, r.kind, r.active, r.timecreated, r.timemodified,
+                    CASE WHEN a.userid = :firstowner THEN a.idkey ELSE NULL END AS primarykey,
+                    CASE WHEN b.userid = :secondowner THEN b.idkey ELSE NULL END AS secondarykey
+               FROM {local_helpdesk_ticket_rel} r
+               JOIN {local_helpdesk_ticket} a ON a.id = r.primaryid
+               JOIN {local_helpdesk_ticket} b ON b.id = r.secondaryid
+              WHERE a.userid = :ownerone OR b.userid = :ownertwo ORDER BY r.id",
+            ["firstowner" => $userid, "secondowner" => $userid, "ownerone" => $userid, "ownertwo" => $userid]
+        );
+        foreach ($links as $link) {
+            $writer->export_data(array_merge($root, [get_string("relationships", "local_helpdesk"), (string)$link->id]), $link);
+        }
         $surveys = $DB->get_records_select("local_helpdesk_satisfaction", "userid = :owner OR agentid = :agent",
             ["owner" => $userid, "agent" => $userid], "id");
         foreach ($surveys as $survey) {
@@ -321,6 +344,7 @@ final class data {
                     );
                 }
                 $DB->delete_records("local_helpdesk_response", ["userid" => $userid]);
+                $DB->set_field("local_helpdesk_rel_audit", "userid", null, ["userid" => $userid]);
                 $DB->delete_records("local_helpdesk_satisfaction", ["userid" => $userid]);
                 $DB->set_field("local_helpdesk_satisfaction", "agentid", null, ["agentid" => $userid]);
                 $DB->delete_records("local_helpdesk_canned", ["userid" => $userid]);

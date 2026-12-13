@@ -46,7 +46,7 @@ final class conversation_query {
      * @return array
      */
     public static function page(ticket $item, int $page = 0, int $snapshot = 0): array {
-        global $DB, $PAGE;
+        global $DB;
         $context = access::ticket_context($item);
         if (!$context || !access::can_view_ticket($item, $context)) {
             throw new \required_capability_exception($context ?? \context_system::instance(),
@@ -65,10 +65,29 @@ final class conversation_query {
         $page = min(max(0, $page), max(0, (int)ceil($total / self::PAGE_SIZE) - 1));
         $records = $DB->get_records_select("local_helpdesk_response", $where, $params,
             "createdat DESC, id DESC", "*", $page * self::PAGE_SIZE, self::PAGE_SIZE);
+        $rows = self::format_records($records, [(int)$item->get_id() => $item]);
+        return ["responses" => $rows, "total" => $total,
+            "page" => $page, "snapshot" => $snapshot];
+    }
+
+    /**
+     * Format authorised records with their original context, authors and file URLs.
+     *
+     * @param array $records Newest-first authorised response records.
+     * @param array $items Original tickets keyed by internal ID.
+     * @return array
+     */
+    public static function format_records(array $records, array $items): array {
+        global $DB, $PAGE;
         $ids = array_values(array_filter(array_unique(array_map("intval", array_column($records, "userid")))));
         $users = $ids ? $DB->get_records_list("user", "id", $ids) : [];
         $rows = [];
         foreach (array_reverse($records, true) as $record) {
+            $item = $items[(int)$record->ticketid] ?? null;
+            $context = $item ? access::ticket_context($item) : null;
+            if (!$context || !response_visibility::can_view($item, new response($record))) {
+                continue;
+            }
             $author = $users[$record->userid] ?? null;
             $system = !(int)$record->userid;
             $message = $record->type === response::TYPE_MESSAGE;
@@ -76,6 +95,7 @@ final class conversation_query {
             $responsefiles = files::all("response", $record->id);
             $rows[] = [
                 "id" => (int)$record->id, "has_message" => $message,
+                "sourcekey" => $item->get_idkey(),
                 "has_status" => $record->type === response::TYPE_STATUS,
                 "has_internal" => $record->type === response::TYPE_INTERNAL,
                 "user_fullname" => $system ? get_string("coresystem")
@@ -89,8 +109,7 @@ final class conversation_query {
                 "responsefiles_count" => count($responsefiles), "responsefiles" => $responsefiles,
             ];
         }
-        return ["responses" => $rows, "total" => $total,
-            "page" => $page, "snapshot" => $snapshot];
+        return $rows;
     }
 
     /**

@@ -31,6 +31,16 @@
         <span class="badge priority-{{priority}}">{{priority_translated}}</span>
     </div>
     {{#satisfaction}}{{> local_helpdesk/satisfaction}}{{/satisfaction}}
+    {{#relationshipsurl}}
+        <section class="card mb-3"><div class="card-body">
+            <h3>{{#str}}relationships, local_helpdesk{{/str}}</h3>
+            {{#relationships}}
+                <p><a href="{{{ticketurl}}}">#{{idkey}} — {{subject}}</a> · {{kind}} {{direction}}
+                    {{#mergeurl}} · <a href="{{{mergeurl}}}">{{#str}}relationshipmergedview, local_helpdesk{{/str}}</a>{{/mergeurl}}</p>
+            {{/relationships}}
+            <a class="btn btn-secondary" href="{{{relationshipsurl}}}">{{#str}}relationshipmanage, local_helpdesk{{/str}}</a>
+        </div></section>
+    {{/relationshipsurl}}
     <div class="row">
         <section class="col-md-7 col-lg-8 helpdesk-conversation" aria-labelledby="helpdesk-conversation-title">
             <h3 id="helpdesk-conversation-title">{{#str}}detailconversation, local_helpdesk{{/str}}</h3>

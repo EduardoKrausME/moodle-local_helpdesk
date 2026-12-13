@@ -52,6 +52,13 @@ class provider implements
         foreach (data::user_tables() as $table => $fields) {
             $collection->add_database_table($table, $fields, "privacy:metadata:{$table}");
         }
+        $collection->add_database_table("local_helpdesk_ticket_rel", [
+            "lowid" => "privacy:metadata:ticketid", "highid" => "privacy:metadata:ticketid",
+            "primaryid" => "privacy:metadata:ticketid", "secondaryid" => "privacy:metadata:ticketid",
+            "kind" => "privacy:metadata:state", "active" => "privacy:metadata:state",
+            "revision" => "privacy:metadata:relationshipid", "timecreated" => "privacy:metadata:timestamps",
+            "timemodified" => "privacy:metadata:timestamps",
+        ], "privacy:metadata:local_helpdesk_ticket_rel");
         $collection->add_database_table("local_helpdesk_team_user", [
             "userid" => "privacy:metadata:team_user_userid",
             "teamid" => "privacy:metadata:team_user_teamid",

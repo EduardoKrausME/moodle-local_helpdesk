@@ -245,6 +245,7 @@ class ticket {
         $DB->delete_records("local_helpdesk_ticket_history", ["ticketid" => $this->id]);
         $DB->delete_records("local_helpdesk_auto_job", ["ticketid" => $this->id]);
         $DB->delete_records("local_helpdesk_satisfaction", ["ticketid" => $this->id]);
+        \local_helpdesk\local\ticket_relationship::delete_ticket((int)$this->id);
         return $DB->delete_records("local_helpdesk_ticket", ["id" => $this->id]);
     }
 

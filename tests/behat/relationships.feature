@@ -1,0 +1,42 @@
+@local @local_helpdesk @javascript
+Feature: Reversible logical ticket merge
+  In order to review related support conversations
+  As an authorised manager
+  I can merge two compatible originals and reverse the link
+
+  Scenario: Merge and unmerge two tickets with the same requester
+    Given I log in as "admin"
+    When I visit "/local/helpdesk/categories.php?actionform=add"
+    And I set the field "Category Name" to "Relationship support"
+    And I press "Create Category"
+    And I visit "/local/helpdesk/index.php?action=add"
+    And I set the field "Subject" to "Primary relationship"
+    And I set the field "Category" to "Relationship support"
+    And I set the field "Detailed Ticket Description" to "Primary original content"
+    And I set the field "Priority" to "Medium"
+    And I press "Create Ticket"
+    And I visit "/local/helpdesk/index.php?action=add"
+    And I set the field "Subject" to "Secondary relationship"
+    And I set the field "Category" to "Relationship support"
+    And I set the field "Detailed Ticket Description" to "Secondary original content"
+    And I set the field "Priority" to "Medium"
+    And I press "Create Ticket"
+    And I visit "/local/helpdesk/index.php"
+    And I click on "Primary relationship" "text"
+    And I follow "Manage relationships"
+    And I set the field "Search by public ticket number or subject" to "Secondary relationship"
+    And I press "Search"
+    And I set the field "Relationship type" to "Logical merge"
+    And I press "Preview relationship"
+    Then I should see "Primary relationship"
+    And I should see "Secondary relationship"
+    When I press "Confirm relationship change"
+    And I follow "Consolidated conversation"
+    Then I should see "Primary original content"
+    And I should see "Secondary original content"
+    And I should see "Read-only view"
+    When I click on "Primary relationship" "link"
+    And I follow "Manage relationships"
+    And I follow "Remove link / reverse merge"
+    And I press "Confirm relationship change"
+    Then I should not see "Consolidated conversation"

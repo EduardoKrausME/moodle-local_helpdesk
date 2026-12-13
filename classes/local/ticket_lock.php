@@ -98,4 +98,52 @@ final class ticket_lock {
             $lock->release();
         }
     }
+
+    /**
+     * Lock a set of existing tickets in ascending ID order under the topology lock.
+     *
+     * @param array $ids Ticket IDs.
+     * @param callable $callback Mutation of fresh models keyed by ID.
+     * @return mixed
+     */
+    public static function run_many(array $ids, callable $callback) {
+        global $DB;
+        $ids = array_values(array_unique(array_map("intval", $ids)));
+        sort($ids, SORT_NUMERIC);
+        if (count($ids) < 2 || count($ids) > 25 || $ids[0] < 1) {
+            throw new \invalid_parameter_exception("Invalid ticket lock set");
+        }
+        $organisation = lock_config::get_lock_factory("local_helpdesk_department")->get_lock("management", 10);
+        if (!$organisation) {
+            throw new moodle_exception("departmentbusy", "local_helpdesk");
+        }
+        $locks = [];
+        try {
+            $factory = lock_config::get_lock_factory("local_helpdesk_ticket");
+            foreach ($ids as $id) {
+                $lock = $factory->get_lock("ticket_{$id}", 10);
+                if (!$lock) {
+                    throw new moodle_exception("workflowbusy", "local_helpdesk");
+                }
+                $locks[] = $lock;
+            }
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                $items = [];
+                foreach ($ids as $id) {
+                    $items[$id] = new ticket($DB->get_record("local_helpdesk_ticket", ["id" => $id], "*", MUST_EXIST));
+                }
+                $result = $callback($items);
+                $transaction->allow_commit();
+                return $result;
+            } catch (\Throwable $exception) {
+                $transaction->rollback($exception);
+            }
+        } finally {
+            foreach (array_reverse($locks) as $lock) {
+                $lock->release();
+            }
+            $organisation->release();
+        }
+    }
 }

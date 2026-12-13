@@ -341,5 +341,48 @@
                 <INDEX NAME="offered" UNIQUE="false" FIELDS="offeredat"/>
             </INDEXES>
         </TABLE>
+        <TABLE NAME="local_helpdesk_ticket_rel" COMMENT="Reversible logical ticket links">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="lowid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="highid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="primaryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="secondaryid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="kind" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="active" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+                <FIELD NAME="revision" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="low_fk" TYPE="foreign" FIELDS="lowid" REFTABLE="local_helpdesk_ticket" REFFIELDS="id"/>
+                <KEY NAME="high_fk" TYPE="foreign" FIELDS="highid" REFTABLE="local_helpdesk_ticket" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="pair" UNIQUE="true" FIELDS="lowid, highid"/>
+                <INDEX NAME="primary_active" UNIQUE="false" FIELDS="primaryid, active"/>
+                <INDEX NAME="secondary_active" UNIQUE="false" FIELDS="secondaryid, active"/>
+            </INDEXES>
+        </TABLE>
+        <TABLE NAME="local_helpdesk_rel_audit" COMMENT="Content-free relationship operation audit">
+            <FIELDS>
+                <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="relationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="kind" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="operation" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="primaryislow" TYPE="int" LENGTH="1" NOTNULL="true" SEQUENCE="false"/>
+                <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+            </FIELDS>
+            <KEYS>
+                <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+                <KEY NAME="relation_fk" TYPE="foreign" FIELDS="relationid" REFTABLE="local_helpdesk_ticket_rel" REFFIELDS="id"/>
+                <KEY NAME="user_fk" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+            </KEYS>
+            <INDEXES>
+                <INDEX NAME="relation_time" UNIQUE="false" FIELDS="relationid, id"/>
+            </INDEXES>
+        </TABLE>
     </TABLES>
 </XMLDB>

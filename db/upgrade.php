@@ -508,5 +508,44 @@ function xmldb_local_helpdesk_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121109, "local", "helpdesk");
     }
 
+    if ($oldversion < 2026121110) {
+        $table = new xmldb_table("local_helpdesk_ticket_rel");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field("lowid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("highid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("primaryid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("secondaryid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("kind", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("active", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("revision", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, null, "1");
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("timemodified", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("low_fk", XMLDB_KEY_FOREIGN, ["lowid"], "local_helpdesk_ticket", ["id"]);
+        $table->add_key("high_fk", XMLDB_KEY_FOREIGN, ["highid"], "local_helpdesk_ticket", ["id"]);
+        $table->add_index("pair", XMLDB_INDEX_UNIQUE, ["lowid", "highid"]);
+        $table->add_index("primary_active", XMLDB_INDEX_NOTUNIQUE, ["primaryid", "active"]);
+        $table->add_index("secondary_active", XMLDB_INDEX_NOTUNIQUE, ["secondaryid", "active"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        $table = new xmldb_table("local_helpdesk_rel_audit");
+        $table->add_field("id", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+        $table->add_field("relationid", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_field("userid", XMLDB_TYPE_INTEGER, "10", null, null);
+        $table->add_field("kind", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("operation", XMLDB_TYPE_CHAR, "16", null, XMLDB_NOTNULL);
+        $table->add_field("primaryislow", XMLDB_TYPE_INTEGER, "1", null, XMLDB_NOTNULL);
+        $table->add_field("timecreated", XMLDB_TYPE_INTEGER, "10", null, XMLDB_NOTNULL);
+        $table->add_key("primary", XMLDB_KEY_PRIMARY, ["id"]);
+        $table->add_key("relation_fk", XMLDB_KEY_FOREIGN, ["relationid"], "local_helpdesk_ticket_rel", ["id"]);
+        $table->add_key("user_fk", XMLDB_KEY_FOREIGN, ["userid"], "user", ["id"]);
+        $table->add_index("relation_time", XMLDB_INDEX_NOTUNIQUE, ["relationid", "id"]);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121110, "local", "helpdesk");
+    }
+
     return true;
 }

@@ -134,7 +134,9 @@ Pesquisa opt-in com prazo padrão de 30 dias (1–365), congelado na oferta. Uma
 
 Depende de 05. Avaliação 1–5 e comentário opcional após resolução/fechamento, apenas solicitante autorizado; unicidade por chamado/ciclo conforme política explícita de reabertura, prazo e consentimento claros, nenhum envio duplicado. Indicadores e tamanho da amostra no Kopere BI, sem painel operacional separado. Aceite: acesso, duplicação, reabertura, privacidade e agregação correta.
 
-## 13 — Relacionamento e mesclagem
+## 13 — Relacionamento e mesclagem (implementação autorizada)
+
+Vínculos reversíveis em par canônico, com histórico separado sem conteúdo. Relacionado é simétrico; duplicado, secundário e mesclado são direcionados, com um único principal e hierarquia plana (sem ciclos), até 25 vínculos ativos por chamado. Mesclagem exige mesmo solicitante não anônimo, contexto Moodle idêntico, departamento compatível e, se ambos tiverem equipe, mesma equipe; sem departamento exige mesma categoria. ACL e capabilities ticketrelate/ticketmerge revalidadas nos originais. Prévia vinculada à sessão, fingerprints e locks ordenados sob lock de topologia. Visualização consolidada somente leitura, paginada e com identificação da origem; cada nota e arquivo preserva sua ACL. A reversão não altera registros originais. Mudanças posteriores de escopo suspendem a visualização consolidada. Privacy API exporta vínculos do titular sem identificação do outro solicitante, anonimiza atores apagados e remove vínculos quando um chamado é legitimamente excluído.
 
 Depende de 05,08. Vínculos entre chamados e consolidação reversível; preservar IDs, autoria, anexos, mensagens e escopos originais. Preferir vínculo/alias e log a mover ou apagar conteúdo; restringir mesclagem a escopos compatíveis, não ampliar acesso entre solicitantes. Aceite: tentativa cross-user/cross-department negada, reversão, concorrência, notificações e integridade de histórico.
 
