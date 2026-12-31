@@ -52,12 +52,16 @@ if ($hassiteconfig) {
     ));
 
     if ($ADMIN->fulltree) {
-        $settings->add(new admin_setting_configmultiselect(
-            "local_helpdesk/profilefields",
-            get_string("profilefields", "local_helpdesk"),
-            get_string("profilefields_desc", "local_helpdesk"),
-            [],
-            \local_helpdesk\local\profile_fields::choices()
-        ));
+        $profilefields = \local_helpdesk\local\profile_fields::choices();
+        // An empty multiselect cannot be submitted on the upgrade settings page.
+        if (!empty($profilefields)) {
+            $settings->add(new admin_setting_configmultiselect(
+                "local_helpdesk/profilefields",
+                get_string("profilefields", "local_helpdesk"),
+                get_string("profilefields_desc", "local_helpdesk"),
+                [],
+                $profilefields
+            ));
+        }
     }
 }

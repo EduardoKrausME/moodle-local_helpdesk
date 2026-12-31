@@ -35,6 +35,85 @@ use local_helpdesk\model\ticket;
  */
 final class profile_fields_test extends advanced_testcase {
     /**
+     * Load the plugin's settings in an isolated administrative tree.
+     *
+     * @return \admin_settingpage
+     */
+    private function get_settings_page(): \admin_settingpage {
+        global $CFG;
+
+        require_once($CFG->libdir . "/adminlib.php");
+        $ADMIN = new \admin_root(true);
+        $ADMIN->add("root", new \admin_category("localplugins", "Local plugins"));
+        $hassiteconfig = true;
+        require($CFG->dirroot . "/local/helpdesk/settings.php");
+
+        return $ADMIN->locate("local_helpdesk");
+    }
+
+    /**
+     * Missing profile fields must not leave an empty section pending after installation or upgrade.
+     */
+    public function test_settings_without_profile_fields(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $this->assertSame([], profile_fields::choices());
+        set_config("menu", "course", "local_helpdesk");
+        set_config("satisfactionenabled", 0, "local_helpdesk");
+        set_config("satisfactiondays", 30, "local_helpdesk");
+        set_config("satisfactioninvite", 0, "local_helpdesk");
+        unset_config("profilefields", "local_helpdesk");
+
+        $page = $this->get_settings_page();
+        $this->assertArrayNotHasKey("local_helpdeskprofilefields", (array)$page->settings);
+        $this->assertSame([], admin_output_new_settings_by_page($page));
+        $this->assertFalse(get_config("local_helpdesk", "profilefields"));
+
+        // Existing selections must not be overwritten when the underlying fields no longer exist.
+        set_config("profilefields", "12345", "local_helpdesk");
+        $page = $this->get_settings_page();
+        $this->assertArrayNotHasKey("local_helpdeskprofilefields", (array)$page->settings);
+        $this->assertSame([], admin_output_new_settings_by_page($page));
+        $this->assertSame("12345", get_config("local_helpdesk", "profilefields"));
+    }
+
+    /**
+     * The multiselect becomes available once custom fields exist and accepts empty or selected values.
+     */
+    public function test_settings_with_profile_fields(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        unset_config("profilefields", "local_helpdesk");
+
+        $generator = $this->getDataGenerator();
+        $first = $generator->create_custom_profile_field([
+            "datatype" => "text", "shortname" => "firstfield", "name" => "First field",
+        ]);
+        $second = $generator->create_custom_profile_field([
+            "datatype" => "text", "shortname" => "secondfield", "name" => "Second field",
+        ]);
+
+        $page = $this->get_settings_page();
+        $this->assertArrayHasKey("local_helpdeskprofilefields", (array)$page->settings);
+        $setting = $page->settings->local_helpdeskprofilefields;
+        $this->assertInstanceOf(\admin_setting_configmultiselect::class, $setting);
+        $this->assertNull($setting->get_setting());
+
+        // Moodle submits the hidden xxxxx element even when nothing is selected.
+        $this->assertSame("", $setting->write_setting(["xxxxx" => "1"]));
+        $this->assertSame("", get_config("local_helpdesk", "profilefields"));
+        $this->assertSame([], $setting->get_setting());
+
+        $selected = [(string)$first->id, (string)$second->id];
+        $this->assertSame("", $setting->write_setting(["xxxxx" => "1", ...$selected]));
+        $this->assertSame(implode(",", $selected), get_config("local_helpdesk", "profilefields"));
+
+        $page = $this->get_settings_page();
+        $this->assertSame($selected, $page->settings->local_helpdeskprofilefields->get_setting());
+    }
+
+    /**
      * Configured profile fields are read live and menu fields can be filtered.
      */
     public function test_configured_fields_and_filters(): void {
