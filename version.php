@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 2026121110;
-$plugin->release = '3.0.6';
+$plugin->version = 2026123100;
+$plugin->release = '3.0.7';
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_STABLE;
 $plugin->component = "local_helpdesk";
